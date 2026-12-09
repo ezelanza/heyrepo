@@ -10,7 +10,7 @@ every time the bot gets a step wrong, you fix the skill, so every agent that rea
 ## Install the skill
 
 ```bash
-npx skills add <owner>/project-slack-bot-skill
+npx skills add ezelanza/project-slack-bot-skill
 ```
 
 Or copy `skills/project-slack-bot/` into your project's `.agents/skills/` (Codex, Grok Build) or
@@ -34,3 +34,7 @@ least one skill; if it has none, the agent offers to write one first.
 | `skills/project-slack-bot/SKILL.md` | The steps your agent follows, the check and the known errors |
 | `skills/project-slack-bot/assets/bot.py` | The bot, about 200 lines of Python on Bolt for Python |
 | `skills/project-slack-bot/assets/manifest.yaml` | The Slack app manifest: Socket Mode, DMs and mentions |
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
