@@ -19,16 +19,25 @@ import sys
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "template"
 CODE = ["app.py", "agent.py", "project.py", "settings.py", "prompt.md", "requirements.txt"]
+SLACK_NAME_MAX = 35   # Slack rejects a longer app name
 
 
 def fill(text: str, name: str, project: str) -> str:
-    """Put the bot's name and the project into a template, escaped for JSON."""
+    """Put the bot's name and the project's name (never a local path) into a template, escaped for JSON."""
     return text.replace("{name}", json.dumps(name)[1:-1]).replace("{project}", json.dumps(project)[1:-1])
 
 
 def project_name(repo: str) -> str:
     """A GitHub link, your-org/your-repo or a folder -> "your-repo"."""
     return re.split(r"[/:]", repo.rstrip("/").removesuffix(".git"))[-1] or "project"
+
+
+def bot_name_for(name: str) -> str:
+    """"<repo> bot", shortened to fit Slack: "applications.ai.intel-inference" -> "intel-inference bot"."""
+    for candidate in (name, name.split(".")[-1]):
+        if len(f"{candidate} bot") <= SLACK_NAME_MAX:
+            return f"{candidate} bot"
+    return f"{name.split('.')[-1][:SLACK_NAME_MAX - 4]} bot"
 
 
 def main() -> None:
@@ -41,7 +50,9 @@ def main() -> None:
     args = parser.parse_args()
 
     name = project_name(args.repo)
-    bot_name = args.name or f"{name} bot"
+    bot_name = args.name or bot_name_for(name)
+    if len(bot_name) > SLACK_NAME_MAX:
+        sys.exit(f"--name can be at most {SLACK_NAME_MAX} characters in Slack; '{bot_name}' has {len(bot_name)}.")
     out = pathlib.Path(args.dir or f"{name}-slack-bot").resolve()
     if out.exists() and any(out.iterdir()):
         sys.exit(f"{out} already exists and isn't empty. Pick another --dir.")
@@ -49,7 +60,7 @@ def main() -> None:
 
     for file in CODE:
         shutil.copy(TEMPLATE / file, out / file)
-    (out / "manifest.json").write_text(fill((TEMPLATE / "manifest.json").read_text(), bot_name, args.repo))
+    (out / "manifest.json").write_text(fill((TEMPLATE / "manifest.json").read_text(), bot_name, name))
     (out / ".slack").mkdir()
     shutil.copy(TEMPLATE / "hooks.json", out / ".slack" / "hooks.json")   # for the Slack CLI (slack run)
     (out / ".env").write_text((TEMPLATE / "env.example").read_text().replace("{project}", args.repo))

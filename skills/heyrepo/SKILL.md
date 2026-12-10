@@ -48,8 +48,9 @@ There are two ways. Offer both and let the user pick:
 
 This writes `./<repo>-slack-bot/` with the bot's code, a Slack app manifest (`manifest.json`) named
 after the repo, the Slack CLI hooks (`.slack/hooks.json`), a `.env` with `PROJECT` already set, and a venv
-with `slack_bolt` and Slack's CLI hooks. Use `--name "Docs Bot"` for another name in Slack, or
-`--dir <folder>` for another location.
+with `slack_bolt` and Slack's CLI hooks. Slack allows at most 35 characters in a name, so a long repo name
+is shortened to its last part (`applications.ai.intel-inference` becomes `intel-inference bot`). Use
+`--name "Docs Bot"` for another name in Slack, or `--dir <folder>` for another location.
 
 ## 3. The user chooses the model
 
