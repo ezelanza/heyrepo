@@ -38,7 +38,8 @@ Or do it yourself:
 python3 skills/heyrepo/assets/create.py https://github.com/your-org/your-repo
 ```
 
-Then put the model in `.env` and start it with the [Slack CLI](https://docs.slack.dev/tools/slack-cli),
+Then put the model in `.env`, and your Slack user ID in `ALLOWED_USERS` (`slack auth list` shows it after
+you log in once with `slack login`). Start it with the [Slack CLI](https://docs.slack.dev/tools/slack-cli),
 which creates and installs the Slack app and passes the bot its tokens:
 
 ```bash
@@ -49,8 +50,9 @@ Without the CLI, create the app from `manifest.json` at https://api.slack.com/ap
 `.env`, and start it with `.venv/bin/python app.py`.
 
 You need Python 3.10 or later, git, a Slack workspace where you can create apps, the Slack CLI (your
-coding agent installs it if you say yes), and a model that calls tools. The bot runs on your laptop; the model can run there too with Ollama, or be a hosted API such as
-OpenAI or Anthropic. Your coding agent asks which. The repo needs at least one skill in
+coding agent installs it if you say yes), and a model that calls tools. The bot runs on your laptop; the
+model can run there too with Ollama, or be a hosted API such as OpenAI or Anthropic. Your coding agent
+asks which. The repo needs at least one skill in
 `.agents/skills/`, `.claude/skills/` or `skills/`.
 
 ## What's inside
