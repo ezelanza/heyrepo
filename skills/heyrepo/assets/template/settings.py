@@ -19,8 +19,13 @@ def load_env_file(path: pathlib.Path) -> None:
 load_env_file(HERE / ".env")
 
 
+def env(key: str, default: str = "") -> str:
+    """A setting without a trailing " # comment": the Slack CLI passes .env lines on with their comments."""
+    return os.environ.get(key, default).split(" #", 1)[0].strip()
+
+
 def required(key: str) -> str:
-    value = os.environ.get(key, "").strip()
+    value = env(key)
     if not value:
         raise SystemExit(f"Missing setting {key}. Set it in {HERE / '.env'}.")
     return value
@@ -30,22 +35,22 @@ def required(key: str) -> str:
 SLACK_BOT_TOKEN = required("SLACK_BOT_TOKEN")    # xoxb-..., passed by `slack run`, or set in .env
 SLACK_APP_TOKEN = required("SLACK_APP_TOKEN")    # xapp-..., passed by `slack run`, or set in .env
 # Slack member IDs that may tap Run. Empty at first: tap Run and the bot shows your ID.
-ALLOWED_USERS = {u.strip() for u in os.environ.get("ALLOWED_USERS", "").split(",") if u.strip()}
+ALLOWED_USERS = {u.strip() for u in env("ALLOWED_USERS", "").split(",") if u.strip()}
 
 # The project: a GitHub repo (owner/repo or a git URL) or a local folder
 PROJECT = required("PROJECT")
-PROJECT_REF = os.environ.get("PROJECT_REF", "")  # branch or tag; empty = the default branch
-CACHE_DIR = pathlib.Path(os.environ.get("CACHE_DIR", HERE / ".projects")).expanduser()
-REFRESH_MINUTES = int(os.environ.get("REFRESH_MINUTES", "10"))  # pull the repo this often; 0 = only on start and "refresh"
+PROJECT_REF = env("PROJECT_REF", "")  # branch or tag; empty = the default branch
+CACHE_DIR = pathlib.Path(env("CACHE_DIR", str(HERE / ".projects"))).expanduser()
+REFRESH_MINUTES = int(env("REFRESH_MINUTES", "10"))  # pull the repo this often; 0 = only on start and "refresh"
 
 # The model: any OpenAI-compatible endpoint
 LLM_BASE_URL = required("LLM_BASE_URL").rstrip("/")
-LLM_API_KEY = os.environ.get("LLM_API_KEY", "none")
+LLM_API_KEY = env("LLM_API_KEY", "none")
 LLM_MODEL = required("LLM_MODEL")
 
 # Limits
-MAX_STEPS = int(os.environ.get("MAX_STEPS", "8"))                  # model turns per question
-COMMAND_TIMEOUT = int(os.environ.get("COMMAND_TIMEOUT", "900"))    # seconds a command may run
-MAX_OUTPUT = int(os.environ.get("MAX_OUTPUT", "3000"))             # characters of output posted to Slack
+MAX_STEPS = int(env("MAX_STEPS", "8"))                  # model turns per question
+COMMAND_TIMEOUT = int(env("COMMAND_TIMEOUT", "900"))    # seconds a command may run
+MAX_OUTPUT = int(env("MAX_OUTPUT", "3000"))             # characters of output posted to Slack
 
 PROMPT_FILE = HERE / "prompt.md"

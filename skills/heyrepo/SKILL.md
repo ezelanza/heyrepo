@@ -70,12 +70,11 @@ If they choose Ollama and it isn't installed, tell them to install it from https
 
 ## 4. Fill in `.env`
 
-Put the values in `<repo>-slack-bot/.env`. Never print keys back.
+Put the values in `<repo>-slack-bot/.env`. Never print keys back. Keep comments on their own lines: the
+Slack CLI reads `.env` too, and a comment after a value becomes part of it.
 
 - `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` from step 3
-- `ALLOWED_USERS`: leave it empty. The first time the user taps **Run**, the bot replies with their member
-  ID (it's also in the bot's output, `Run tapped by U...`). Add it, comma-separated for several people,
-  and restart the bot.
+- `ALLOWED_USERS`: you fill it in step 6, after the Slack login.
 - Leave `SLACK_BOT_TOKEN` and `SLACK_APP_TOKEN` empty: `slack run` in step 6 passes them to the bot.
 
 ## 5. Check that the model calls tools
@@ -110,7 +109,12 @@ curl -fsSL https://downloads.slack-edge.com/slack-cli/install.sh | bash
 1. Run `slack login --no-prompt`. It prints `/slackauthticket <ticket>` and exits.
 2. Tell the user to send that line as a message in any channel of the workspace. Slack shows them a
    short code.
-3. Ask them for the code, then run `slack login --ticket <ticket> --challenge <code>`.
+3. Ask them for the code, then run `slack login --ticket <ticket> --challenge <code>`. A ticket works
+   once and expires in a few minutes: if Slack says there was an error, make a new one and give it to
+   them right away.
+
+**Allow the user to tap Run.** `slack auth list` shows their `User ID` (`U...`). Put it in
+`ALLOWED_USERS` in `.env`. Add other people's IDs, comma-separated, only if the user asks.
 
 **Start the bot.** Get the team ID from `slack auth list`, then run this in the background and keep it
 running:
@@ -136,6 +140,8 @@ files changes (not the repo's: `.slack/hooks.json` limits the watch).
 3. **Install App**: install it and copy the **Bot User OAuth Token** (`xoxb-`), for `SLACK_BOT_TOKEN`.
 
 Put both in `.env`, never print them back, and start it with `cd <repo>-slack-bot && .venv/bin/python app.py`.
+Leave `ALLOWED_USERS` empty: the first time the user taps **Run**, the bot shows their member ID (and prints
+`Run tapped by U...`). Add it and restart the bot.
 
 On start, the bot clones the repo and prints what it found, for example
 `https://github.com/your-org/your-repo at 1a2b3c4: 2 skills (install, upgrade)`.
@@ -174,6 +180,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 
 | Error | Fix |
 |---|---|
+| `Remote branch # ... not found`, or a setting with a comment in it | A comment is on the same line as a value in `.env`; move it to its own line |
 | `Missing setting ...` | Fill that line in `.env`. For the Slack tokens, start it with `slack run` instead |
 | `slack login` says the ticket is invalid or expired | Tickets work once: run `slack login --no-prompt` again for a new one |
 | `0 skills` at start | The repo has no `SKILL.md` in `.agents/skills/`, `.claude/skills/` or `skills/` |
