@@ -190,7 +190,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | File | What it does |
 |---|---|
 | `app.py` | Slack: answers DMs and @mentions, posts Run buttons, runs a command after a tap |
-| `agent.py` | Asks the model and handles its tools: read a skill, read a file, propose a command |
+| `agent.py` | Asks the model and handles its tools: read a skill, read a file or list a folder, search the files, propose a command. Prints each tool call to the log |
 | `project.py` | Clones the repo, pulls updates, reads its skills and AGENTS.md |
 | `settings.py` | Every setting, read from `.env` (the Slack tokens come from `slack run`) |
 | `manifest.json` | The Slack app: name, permissions, events |
@@ -203,6 +203,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 |---|---|
 | Answers show `**`, or a `bash` line before commands | The bot was created by an older Hey Repo: copy `app.py` and `prompt.md` from `assets/template/` into the bot folder |
 | Answers are long, guess, or list options nobody asked for | Tighten "How to write the answer" in `prompt.md`. Small local models follow it less well than hosted ones |
+| `I stopped after too many steps` | The model kept calling tools; the log shows each call (`Tool: ...`). Small local models do this most: try a bigger or hosted model, or raise `MAX_STEPS` in `.env` |
 | `Remote branch # ... not found`, or a setting with a comment in it | A comment is on the same line as a value in `.env`; move it to its own line |
 | `Missing setting ...` | Fill that line in `.env`. For the Slack tokens, start it with `slack run` instead |
 | `slack login` says the ticket is invalid or expired | Tickets work once: run `slack login --no-prompt` again for a new one |

@@ -10,7 +10,8 @@ How to work:
 - Never print secrets.
 
 How to write the answer:
-- Answer the question in the first sentence, in plain words. "Yes, ..." or "No, ..." when it's a yes or no question.
+- Start with the answer itself, in plain words: the steps for a "how do I", the fact for a "what" or "which".
+  No preamble.
 - Keep it short: a few sentences, or up to 5 numbered steps. No headings, no sections, no summary at the end.
 - Answer only what was asked. Don't list alternatives or other cases unless the person asks for them.
 - Say each thing once, and don't contradict yourself. If you're not sure, say so in one line.
