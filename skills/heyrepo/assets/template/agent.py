@@ -3,6 +3,7 @@ import json
 import pathlib
 import socket
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Callable
 
@@ -86,7 +87,7 @@ def call_model(messages: list[dict], tools: list[dict]) -> dict:
         f"{settings.LLM_BASE_URL}/chat/completions", data=body,
         headers={"Authorization": f"Bearer {settings.LLM_API_KEY}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with open_url(request, timeout=120) as response:
             return json.load(response)["choices"][0]["message"]
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors="replace")[:300]
@@ -99,6 +100,14 @@ def call_model(messages: list[dict], tools: list[dict]) -> dict:
                          "Is the server running, and is LLM_BASE_URL right?") from error
     except (KeyError, IndexError, json.JSONDecodeError) as error:
         raise ModelError(f"The model's reply wasn't an OpenAI-style chat completion ({error}). Check LLM_BASE_URL.") from error
+
+
+def open_url(request: urllib.request.Request, timeout: int):
+    """Open a URL. A model on this machine (Ollama, vLLM) is reached directly, never through a proxy."""
+    host = urllib.parse.urlparse(request.full_url).hostname or ""
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=timeout)
+    return urllib.request.urlopen(request, timeout=timeout)
 
 
 def trim(history: list[dict], keep: int) -> None:

@@ -33,9 +33,18 @@ first, and continue after the user decides.
 
 Needs Python 3.10 or later (`python3 --version`) and git.
 
-```bash
-python3 <this skill>/assets/create.py <repo>
-```
+There are two ways. Offer both and let the user pick:
+
+- **The user runs the guided setup** (fastest for them). Give them this line to run in their own terminal
+  (in Claude Code they can type it after `!`). It asks which model, checks it, logs in to Slack and starts the
+  bot, so steps 3 to 6 happen there and you skip to "Check that it works":
+  ```bash
+  python3 <this skill>/assets/create.py <repo>
+  ```
+- **You do it for them.** You can't answer its questions, so write only the folder, then do steps 3 to 6:
+  ```bash
+  python3 <this skill>/assets/create.py <repo> --no-setup
+  ```
 
 This writes `./<repo>-slack-bot/` with the bot's code, a Slack app manifest (`manifest.json`) named
 after the repo, the Slack CLI hooks (`.slack/hooks.json`), a `.env` with `PROJECT` already set, and a venv

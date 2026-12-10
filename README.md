@@ -29,35 +29,19 @@ layout, the check to run and the rules.
 
 ## Use it
 
-Ask your coding agent:
-
-> Create a Slack bot for https://github.com/your-org/your-repo
-
-It creates the bot, asks which model to use, checks that it calls tools, then creates the Slack app and
-starts the bot with the Slack CLI. All you do in Slack is send one login message.
-
-Or do it yourself:
-
 ```bash
-python3 skills/heyrepo/assets/create.py https://github.com/your-org/your-repo
+git clone https://github.com/ezelanza/heyrepo
+python3 heyrepo/skills/heyrepo/assets/create.py https://github.com/your-org/your-repo
 ```
 
-Then put the model in `.env`, and your Slack user ID in `ALLOWED_USERS` (`slack auth list` shows it after
-you log in once with `slack login`). Start it with the [Slack CLI](https://docs.slack.dev/tools/slack-cli),
-which creates and installs the Slack app and passes the bot its tokens:
+It asks which model to use (it finds Ollama on your laptop, or takes an OpenAI, Anthropic or other key),
+checks that the model calls tools, logs you in to Slack and starts the bot. You answer two questions and
+type one code from Slack. Then DM the bot: "how do I install this?"
 
-```bash
-cd your-repo-slack-bot && slack run
-```
+Or ask your coding agent: "Create a Slack bot for https://github.com/your-org/your-repo".
 
-Without the CLI, create the app from `manifest.json` at https://api.slack.com/apps, put its tokens in
-`.env`, and start it with `.venv/bin/python app.py`.
-
-You need Python 3.10 or later, git, a Slack workspace where you can create apps, the Slack CLI (your
-coding agent installs it if you say yes), and a model that calls tools. The bot runs on your laptop; the
-model can run there too with Ollama, or be a hosted API such as OpenAI or Anthropic. Your coding agent
-asks which. The repo needs at least one skill in
-`.agents/skills/`, `.claude/skills/` or `skills/`.
+You need Python 3.10 or later, git, and a Slack workspace where you can create apps. The repo needs at least
+one skill in `.agents/skills/`, `.claude/skills/` or `skills/`.
 
 ## What's inside
 

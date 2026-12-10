@@ -5,7 +5,8 @@ Hey Repo is an agent skill that creates a Slack bot for any repo. The bot reads 
 
 ## Layout
 
-- `skills/heyrepo/` holds the real files: `SKILL.md`, `assets/create.py` and the bot template in
+- `skills/heyrepo/` holds the real files: `SKILL.md`, `assets/create.py` (writes the bot folder),
+  `assets/setup_wizard.py` (the guided setup create.py runs in a terminal) and the bot template in
   `assets/template/`.
 - `.agents/skills/heyrepo` and `.claude/skills/heyrepo` are symlinks to `skills/heyrepo/`, so Codex,
   Grok Build and Claude Code load the skill when they open a clone of this repo. Edit `skills/heyrepo/`;
@@ -15,7 +16,7 @@ Hey Repo is an agent skill that creates a Slack bot for any repo. The bot reads 
 ## Check a change
 
 ```bash
-python3 -m py_compile skills/heyrepo/assets/create.py skills/heyrepo/assets/template/*.py
+python3 -m py_compile skills/heyrepo/assets/*.py skills/heyrepo/assets/template/*.py
 python3 skills/heyrepo/assets/create.py https://github.com/ezelanza/heyrepo --dir /tmp/heyrepo-check --no-install
 rm -rf /tmp/heyrepo-check
 ```

@@ -1,10 +1,13 @@
-"""Create a Slack bot for a project in one command.
+"""Create a Slack bot for a repo in one command.
 
-    python3 create.py <repo> [--name "My Bot"] [--dir my-bot] [--no-install]
+    python3 create.py https://github.com/your-org/your-repo
 
-<repo> is a GitHub link (https://github.com/your-org/your-repo), the short form your-org/your-repo, or a local folder. This writes a ready-to-fill bot folder:
-the bot's code, a Slack app manifest named after the project, the Slack CLI hooks, a .env with PROJECT set, and a Python venv
-with slack_bolt installed, ready for the Slack CLI. You choose the model, then start it with slack run.
+It writes the bot folder (the bot's code, a Slack app manifest named after the repo, a .env, a Python venv),
+then, in a terminal, walks you through the rest: it asks which model to use and checks that it calls tools,
+logs you in to Slack, and starts the bot with `slack run`, which creates and installs the Slack app.
+
+Options: --name "My Bot", --dir my-bot, --no-setup (only write the folder, for coding agents and scripts),
+--no-install (skip the venv too).
 """
 import argparse
 import json
@@ -33,7 +36,8 @@ def main() -> None:
     parser.add_argument("repo", help="GitHub link (https://github.com/your-org/your-repo), your-org/your-repo, or a local folder")
     parser.add_argument("--name", help="the bot's name in Slack (default: '<repo> bot')")
     parser.add_argument("--dir", help="where to create the bot (default: ./<repo>-slack-bot)")
-    parser.add_argument("--no-install", action="store_true", help="don't create the venv or install slack_bolt")
+    parser.add_argument("--no-setup", action="store_true", help="only write the bot folder; don't ask about the model or Slack")
+    parser.add_argument("--no-install", action="store_true", help="don't create the venv or install slack_bolt (implies --no-setup)")
     args = parser.parse_args()
 
     name = project_name(args.repo)
@@ -56,8 +60,13 @@ def main() -> None:
         subprocess.run([sys.executable, "-m", "venv", str(out / ".venv")], check=True)
         subprocess.run([str(out / ".venv" / "bin" / "pip"), "install", "-q", "-r", str(out / "requirements.txt")], check=True)
 
-    print(f"""Created {out}
+    print(f"Created {out}")
+    if not (args.no_setup or args.no_install) and sys.stdin.isatty():
+        import setup_wizard
+        setup_wizard.run(out)
+        return
 
+    print(f"""
 Next:
   1. Choose the model (Ollama on this laptop, or a hosted API) and fill it in {out / '.env'}
   2. Start it with the Slack CLI, which creates and installs the Slack app:  cd {out} && slack run
