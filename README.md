@@ -2,6 +2,8 @@
 
 You have a repo. This creates a Slack bot to interact with it.
 
+![A repo's skills, read by the bot, answering in a team chat with a Run button](docs/hero.png)
+
 Ask the bot "how do I install this?" or "why is it failing?" in Slack. It answers by reading the repo's
 own skills and `AGENTS.md`, and it proposes commands with a **Run** button, so nothing runs until a
 person taps it. When the bot gets a step wrong, fix the skill, and every agent that reads it gets the fix.
