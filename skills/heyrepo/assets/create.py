@@ -65,7 +65,7 @@ def main() -> None:
     shutil.copy(TEMPLATE / "hooks.json", out / ".slack" / "hooks.json")   # for the Slack CLI (slack run)
     (out / ".env").write_text((TEMPLATE / "env.example").read_text().replace("{project}", args.repo))
     (out / ".env").chmod(0o600)
-    (out / ".gitignore").write_text(".env\n.venv/\n.projects/\n__pycache__/\n")
+    (out / ".gitignore").write_text(".env\n.venv/\n.projects/\n.threads/\n__pycache__/\n")
 
     if not args.no_install:
         subprocess.run([sys.executable, "-m", "venv", str(out / ".venv")], check=True)

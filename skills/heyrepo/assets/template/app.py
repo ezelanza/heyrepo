@@ -5,6 +5,7 @@ and changed steps apply to new threads right away.
 
 Start it with:  .venv/bin/python app.py
 """
+import json
 import os
 import re
 import signal
@@ -24,7 +25,7 @@ from agent import Agent, ModelError, check_tool_calling, commands_in
 
 sys.stdout.reconfigure(line_buffering=True)   # show each line right away, also under `slack run`
 app = App(token=settings.SLACK_BOT_TOKEN)
-conversations: dict[str, list] = {}   # Slack thread -> conversation with the model
+conversations: dict[str, list] = {}   # Slack thread -> conversation with the model, also saved in THREADS_DIR
 waiting: dict[str, str] = {}          # button id -> command waiting for a tap
 busy = threading.Lock()               # a refresh never runs while a command is running, and the reverse
 
@@ -83,7 +84,7 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
     done = threading.Event()
     dots = threading.Thread(target=animate, args=(client, channel, writing["ts"], done), daemon=True)
     dots.start()
-    history = conversations.setdefault(thread, agent.new_conversation())
+    history = conversation(thread)
     try:
         answer = agent.answer(history, question, propose)
     except ModelError as error:
@@ -95,6 +96,7 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
     finally:
         done.set()
         dots.join()   # so a last frame can't land on top of the answer
+        save(thread)
     text, blocks = for_slack(answer)
     client.chat_update(channel=channel, ts=writing["ts"], text=text, blocks=blocks)
     # Some models paste commands instead of proposing them: offer those with a Run button too
@@ -108,10 +110,49 @@ PLAIN = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-
 MARKDOWN_LIMIT = 12000   # Slack's limit for the markdown blocks in one message
 
 
+def unindent_code(text: str) -> str:
+    """Move code blocks to the left edge. Slack shows a code block indented under a list item as plain text."""
+    lines, indent = [], None
+    for line in text.splitlines():
+        stripped = line.lstrip(" ")
+        if stripped.startswith("```"):
+            if indent is None:
+                indent = len(line) - len(stripped)   # an opening fence
+            else:
+                indent = None                        # a closing fence
+            lines.append(stripped)
+        elif indent:
+            lines.append(line[indent:] if line[:indent].strip() == "" else line.lstrip(" "))
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def for_slack(answer: str) -> tuple[str, list[dict]]:
     """The model writes standard Markdown; a markdown block makes Slack render it (bold, lists, code blocks)."""
-    answer = (answer.translate(PLAIN).strip() or "(no answer)")[:MARKDOWN_LIMIT]
+    answer = unindent_code(answer.translate(PLAIN).strip() or "(no answer)")[:MARKDOWN_LIMIT]
     return answer[:3000], [{"type": "markdown", "text": answer}]
+
+
+def conversation(thread: str) -> list[dict]:
+    """A thread's conversation with the model. Saved to disk, so a restart doesn't make the bot forget it."""
+    if thread not in conversations:
+        path = settings.THREADS_DIR / f"{thread}.json"
+        try:
+            history = json.loads(path.read_text())
+            history[0] = agent.new_conversation()[0]   # the current instructions, in case they changed
+        except (OSError, ValueError, IndexError):
+            history = agent.new_conversation()
+        conversations[thread] = history
+    return conversations[thread]
+
+
+def save(thread: str) -> None:
+    try:
+        settings.THREADS_DIR.mkdir(parents=True, exist_ok=True)
+        (settings.THREADS_DIR / f"{thread}.json").write_text(json.dumps(conversations[thread]))
+    except (OSError, KeyError) as error:
+        print(f"Couldn't save thread {thread}: {error}")
 
 
 THINKING = ["●○○", "○●○", "○○●", "○●○"]
@@ -220,8 +261,8 @@ def on_run(ack, body, client):
         code, output = run_command(command, progress)
     thread = message.get("thread_ts", message["ts"])
     client.chat_postMessage(channel=channel, thread_ts=thread, text=f"`{command}` exited {code}\n```{output}```")
-    conversations.setdefault(thread, agent.new_conversation()).append(
-        {"role": "user", "content": f"I ran `{command}`. Exit code {code}. Output:\n{output}"})
+    conversation(thread).append({"role": "user", "content": f"I ran `{command}`. Exit code {code}. Output:\n{output}"})
+    save(thread)
 
 
 @app.action("cancel")

@@ -57,3 +57,4 @@ PROGRESS_SECONDS = int(env("PROGRESS_SECONDS", "20"))   # how often a running co
 CHECK_MODEL = env("CHECK_MODEL", "yes").lower() not in ("no", "0", "false")  # check tool calling on start
 
 PROMPT_FILE = HERE / "prompt.md"
+THREADS_DIR = HERE / ".threads"   # each Slack thread's conversation, so a restart doesn't forget it

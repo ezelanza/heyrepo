@@ -200,7 +200,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 
 | File | What it does |
 |---|---|
-| `app.py` | Slack: answers DMs and @mentions, posts Run buttons (also for commands the model pasted in its answer), runs a command after a tap |
+| `app.py` | Slack: answers DMs and @mentions, posts Run buttons (also for commands the model pasted in its answer), runs a command after a tap. Saves each thread in `.threads/`, so a restart doesn't make it forget |
 | `agent.py` | Asks the model and handles its tools: read a skill, read a file or list a folder, search the files, propose a command. Answers a repeated call without spending a step, and prints each call to the log |
 | `ask.py` | Asks the bot one question in the terminal, without Slack, and prints what it did |
 | `project.py` | Clones the repo, pulls updates, reads its skills and AGENTS.md |
@@ -236,6 +236,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 
 - Every command waits for a person. Don't add a way around the Run button.
 - Keep `ALLOWED_USERS` to people who could run those commands in a terminal anyway.
+- `.threads/` in the bot folder holds each conversation, including command output. It stays on that machine; delete it to clear the bot's memory.
 - Commands run in the bot's clone of the repo, with the permissions of the account that starts the bot.
   Use an account that can only touch this project. Each refresh resets the clone to the latest commit, so
   local changes in it don't survive. A refresh waits for a running command to finish.
