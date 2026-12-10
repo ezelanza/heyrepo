@@ -26,8 +26,15 @@ Then check that it has at least one skill:
 ls <folder>/.agents/skills/*/SKILL.md <folder>/.claude/skills/*/SKILL.md <folder>/skills/*/SKILL.md 2>/dev/null
 ```
 
-If there are none, say so: the bot can only follow skills the repo has. Offer to write an install skill
-first, and continue after the user decides.
+If there are none, say so: the bot can only follow skills the repo has. Offer to write them first, and
+continue after the user decides. If the user agrees:
+
+- Write one skill per task the repo's docs cover (install, configure, deploy, troubleshoot, develop, and so
+  on), not only install. Read the docs index first, such as `docs/README.md` or `llms.txt`.
+- Each skill points to the doc pages to follow, in order, and adds only the rules an agent needs that the
+  docs don't cover: for example, start a server detached and poll its health check, never run `sudo`, never
+  put a token in a command. Don't copy commands from the docs into the skill: the docs stay the source of
+  truth, and a copy goes stale.
 
 ## 2. Create the bot
 
