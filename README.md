@@ -23,6 +23,10 @@ npx skills add ezelanza/heyrepo
 Or copy `skills/heyrepo/` into your project's `.agents/skills/` (Codex, Grok Build) or
 `.claude/skills/` (Claude Code).
 
+Working on Hey Repo itself? Just clone it. `.agents/skills/heyrepo` and `.claude/skills/heyrepo` link to
+`skills/heyrepo/`, so your coding agent loads the skill as soon as it opens the repo. `AGENTS.md` has the
+layout, the check to run and the rules.
+
 ## Use it
 
 Ask your coding agent:
