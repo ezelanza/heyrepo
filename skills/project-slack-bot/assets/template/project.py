@@ -39,7 +39,13 @@ def fetch(project: str, ref: str, cache: pathlib.Path) -> pathlib.Path:
 
 
 def run_git(folder: pathlib.Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(folder), *args], check=True)
+    subprocess.run(["git", "-C", str(folder), *args], check=True, capture_output=True)
+
+
+def commit(folder: pathlib.Path) -> str:
+    """The short commit the folder is on, or "" if it isn't a git repo."""
+    done = subprocess.run(["git", "-C", str(folder), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else ""
 
 
 def load_skills(folder: pathlib.Path) -> dict[str, Skill]:

@@ -80,8 +80,12 @@ curl -s "$LLM_BASE_URL/chat/completions" -H "Authorization: Bearer $LLM_API_KEY"
 cd <repo>-slack-bot && .venv/bin/python app.py
 ```
 
-It clones the repo (or updates it on later starts) and prints what it found, for example
+It clones the repo and prints what it found, for example
 `owner/repo: 2 skills (install, upgrade) in .../.projects/owner_repo`.
+
+It keeps up with the repo on its own: it pulls it again every 10 minutes (`REFRESH_MINUTES` in `.env`,
+`0` to turn it off), and right away when someone sends it `refresh`. New and changed skills apply to new
+threads. A local folder isn't pulled; `refresh` rereads its skills.
 
 ## Check that it works
 
@@ -92,7 +96,7 @@ It works if:
 - each command comes with **Run** and **Cancel**, and the output shows up after you tap **Run**.
 
 If it doesn't use the skill, the skill's `description` doesn't match how people ask. Rewrite it in the
-words of the question, push it, restart the bot and ask again.
+words of the question, push it, send the bot `refresh` and ask again in a new thread.
 
 ## What's in the bot
 
@@ -100,7 +104,7 @@ words of the question, push it, restart the bot and ask again.
 |---|---|
 | `app.py` | Slack: answers DMs and @mentions, posts Run buttons, runs a command after a tap |
 | `agent.py` | Asks the model and handles its tools: read a skill, read a file, propose a command |
-| `project.py` | Clones or updates the repo, reads its skills and AGENTS.md |
+| `project.py` | Clones the repo, pulls updates, reads its skills and AGENTS.md |
 | `settings.py` | Every setting, read from `.env` |
 | `prompt.md` | The instructions the model gets. Edit it to change how the bot behaves |
 
@@ -122,4 +126,5 @@ words of the question, push it, restart the bot and ask again.
 - Every command waits for a person. Don't add a way around the Run button.
 - Keep `ALLOWED_USERS` to people who could run those commands in a terminal anyway.
 - Commands run in the bot's clone of the repo, with the permissions of the account that starts the bot.
-  Use an account that can only touch this project. The clone is reset to the latest commit on each start.
+  Use an account that can only touch this project. Each refresh resets the clone to the latest commit, so
+  local changes in it don't survive. A refresh waits for a running command to finish.

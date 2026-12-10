@@ -1,9 +1,14 @@
 """The Slack side: answers DMs and @mentions, and runs a command only when an allowed person taps Run.
 
+The bot pulls the repo again every REFRESH_MINUTES, and when someone sends it "refresh". New skills
+and changed steps apply to new threads right away.
+
 Start it with:  .venv/bin/python app.py
 """
 import re
 import subprocess
+import threading
+import time
 import uuid
 
 from slack_bolt import App
@@ -13,16 +18,46 @@ import project
 import settings
 from agent import Agent
 
-folder = project.fetch(settings.PROJECT, settings.PROJECT_REF, settings.CACHE_DIR)
-skills = project.load_skills(folder)
-agent = Agent(folder, skills, project.read_agents_md(folder))
-
 app = App(token=settings.SLACK_BOT_TOKEN)
 conversations: dict[str, list] = {}   # Slack thread -> conversation with the model
 waiting: dict[str, str] = {}          # button id -> command waiting for a tap
+busy = threading.Lock()               # a refresh never runs while a command is running, and the reverse
+
+
+def refresh() -> str:
+    """Pull the repo and reload its skills and AGENTS.md. Returns a one-line summary."""
+    global folder, skills, agent
+    with busy:
+        before = project.commit(folder) if "folder" in globals() else ""
+        folder = project.fetch(settings.PROJECT, settings.PROJECT_REF, settings.CACHE_DIR)
+        skills = project.load_skills(folder)
+        agent = Agent(folder, skills, project.read_agents_md(folder))
+        after = project.commit(folder)
+    change = f"{before} -> {after}" if before and before != after else (after or "local folder")
+    return f"{settings.PROJECT} at {change}: {len(skills)} skills ({', '.join(skills) or 'none'})"
+
+
+def refresh_every(minutes: int) -> None:
+    while True:
+        time.sleep(minutes * 60)
+        try:
+            print(refresh())
+        except Exception as error:   # a failed pull keeps the skills the bot already has
+            print(f"Refresh failed, keeping the current skills: {error}")
+
+
+refresh()
 
 
 def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
+    if question.strip().lower() == "refresh":
+        try:
+            text = refresh()
+        except Exception as error:
+            text = f"Refresh failed, keeping the current skills: {error}"
+        client.chat_postMessage(channel=channel, thread_ts=thread, text=text)
+        return
+
     def propose(command: str, why: str) -> str:
         post_run_button(client, channel, thread, command, why)
         return "Posted with a Run button. Wait for the person; don't assume it ran."
@@ -80,7 +115,8 @@ def on_run(ack, body, client):
         return
 
     client.chat_update(channel=channel, ts=message["ts"], text=f"Running: {command}", blocks=[])
-    code, output = run_command(command)
+    with busy:
+        code, output = run_command(command)
     thread = message.get("thread_ts", message["ts"])
     client.chat_postMessage(channel=channel, thread_ts=thread, text=f"`{command}` exited {code}\n```{output}```")
     conversations.setdefault(thread, agent.new_conversation()).append(
@@ -96,4 +132,6 @@ def on_cancel(ack, body, client):
 
 if __name__ == "__main__":
     print(f"{settings.PROJECT}: {len(skills)} skills ({', '.join(skills) or 'none'}) in {folder}")
+    if settings.REFRESH_MINUTES > 0:
+        threading.Thread(target=refresh_every, args=(settings.REFRESH_MINUTES,), daemon=True).start()
     SocketModeHandler(app, settings.SLACK_APP_TOKEN).start()

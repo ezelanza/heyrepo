@@ -35,6 +35,7 @@ ALLOWED_USERS = {u.strip() for u in required("ALLOWED_USERS").split(",") if u.st
 PROJECT = required("PROJECT")
 PROJECT_REF = os.environ.get("PROJECT_REF", "")  # branch or tag; empty = the default branch
 CACHE_DIR = pathlib.Path(os.environ.get("CACHE_DIR", HERE / ".projects")).expanduser()
+REFRESH_MINUTES = int(os.environ.get("REFRESH_MINUTES", "10"))  # pull the repo this often; 0 = only on start and "refresh"
 
 # The model: any OpenAI-compatible endpoint
 LLM_BASE_URL = required("LLM_BASE_URL").rstrip("/")
