@@ -5,7 +5,9 @@ and changed steps apply to new threads right away.
 
 Start it with:  .venv/bin/python app.py
 """
+import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -18,7 +20,7 @@ from slack_sdk.errors import SlackApiError
 
 import project
 import settings
-from agent import Agent
+from agent import Agent, ModelError, check_tool_calling
 
 sys.stdout.reconfigure(line_buffering=True)   # show each line right away, also under `slack run`
 app = App(token=settings.SLACK_BOT_TOKEN)
@@ -81,9 +83,12 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
     history = conversations.setdefault(thread, agent.new_conversation())
     try:
         answer = agent.answer(history, question, propose)
+    except ModelError as error:
+        answer = f"I couldn't reach the model. {error}"
+        print(f"Model error: {error}")
     except Exception as error:
         answer = f"Something went wrong: {error}"
-        print(f"Answer failed: {error}")
+        print(f"Answer failed: {error!r}")
     finally:
         done.set()
         dots.join()   # so a last frame can't land on top of the answer
@@ -116,14 +121,37 @@ def post_run_button(client, channel: str, thread: str, command: str, why: str) -
              "action_id": "cancel", "value": button_id}]}])
 
 
-def run_command(command: str) -> tuple[str, str]:
-    """Run a command in the project folder. Returns (exit code, the end of its output)."""
-    try:
-        done = subprocess.run(command, shell=True, cwd=folder, capture_output=True, text=True,
-                              timeout=settings.COMMAND_TIMEOUT)
-        return str(done.returncode), (done.stdout + done.stderr)[-settings.MAX_OUTPUT:] or "(no output)"
-    except subprocess.TimeoutExpired:
-        return "timeout", f"Stopped after {settings.COMMAND_TIMEOUT} seconds."
+def run_command(command: str, progress=None) -> tuple[str, str]:
+    """Run a command in the project folder. Returns (exit code, the end of its output).
+
+    Every PROGRESS_SECONDS it calls progress(seconds so far, last lines of output), so Slack can show it's alive.
+    """
+    output: list[str] = []
+    process = subprocess.Popen(command, shell=True, cwd=folder, text=True, bufsize=1, start_new_session=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    reader = threading.Thread(target=lambda: output.extend(process.stdout), daemon=True)
+    reader.start()
+    started = time.monotonic()
+    while True:
+        try:
+            code = process.wait(timeout=settings.PROGRESS_SECONDS)
+            break
+        except subprocess.TimeoutExpired:
+            elapsed = int(time.monotonic() - started)
+            if elapsed >= settings.COMMAND_TIMEOUT:
+                os.killpg(process.pid, signal.SIGKILL)   # the shell and everything it started
+                process.wait()
+                reader.join(5)
+                return "timeout", tail(output) + f"\nStopped after {settings.COMMAND_TIMEOUT} seconds."
+            if progress:
+                progress(elapsed, tail(output, 600))
+    reader.join(5)
+    return str(code), tail(output) or "(no output)"
+
+
+def tail(lines: list[str], limit: int | None = None) -> str:
+    """The end of a command's output, at most `limit` characters (MAX_OUTPUT by default)."""
+    return "".join(lines)[-(limit or settings.MAX_OUTPUT):].strip()
 
 
 # ---- Slack events -------------------------------------------------------------------
@@ -158,8 +186,19 @@ def on_run(ack, body, client):
         return
 
     client.chat_update(channel=channel, ts=message["ts"], text=f"Running: {command}", blocks=[])
+
+    def progress(seconds: int, last_lines: str) -> None:
+        minutes, secs = divmod(seconds, 60)
+        text = f"Running: `{command}` (still going, {minutes}m {secs:02d}s)"
+        if last_lines:
+            text += f"\n```{last_lines}```"
+        try:
+            client.chat_update(channel=channel, ts=message["ts"], text=text, blocks=[])
+        except SlackApiError:
+            pass   # a missed update doesn't matter
+
     with busy:
-        code, output = run_command(command)
+        code, output = run_command(command, progress)
     thread = message.get("thread_ts", message["ts"])
     client.chat_postMessage(channel=channel, thread_ts=thread, text=f"`{command}` exited {code}\n```{output}```")
     conversations.setdefault(thread, agent.new_conversation()).append(
@@ -175,6 +214,14 @@ def on_cancel(ack, body, client):
 
 if __name__ == "__main__":
     print(startup_summary)
+    if settings.CHECK_MODEL:
+        try:
+            problem = check_tool_calling()
+        except ModelError as error:
+            problem = str(error)
+        if problem:
+            sys.exit(f"Model check failed: {problem}")
+        print(f"Model check passed: {settings.LLM_MODEL} calls tools.")
     if not settings.ALLOWED_USERS:
         print("ALLOWED_USERS is empty: nobody can run commands yet. Tap Run in Slack to see your member ID.")
     if settings.REFRESH_MINUTES > 0:

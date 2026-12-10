@@ -1,6 +1,8 @@
 """The agent: asks the model, runs its read-only tools, and hands proposed commands to Slack."""
 import json
 import pathlib
+import socket
+import urllib.error
 import urllib.request
 from typing import Callable
 
@@ -9,6 +11,10 @@ from project import Skill
 
 # Called when the model proposes a command: (command, why) -> what the model is told back
 ProposeCommand = Callable[[str, str], str]
+
+
+class ModelError(Exception):
+    """The model endpoint failed. The message says what happened and what to check."""
 
 
 class Agent:
@@ -27,6 +33,7 @@ class Agent:
     def answer(self, history: list[dict], question: str, propose: ProposeCommand) -> str:
         """Add the question to the conversation and work on it until the model replies in plain text."""
         history.append({"role": "user", "content": question})
+        trim(history, settings.MAX_HISTORY)
         for _ in range(settings.MAX_STEPS):
             reply = self.ask_model(history)
             history.append(reply)
@@ -68,13 +75,57 @@ class Agent:
 
     # ---- model ---------------------------------------------------------------------
 
-    def ask_model(self, history: list[dict]) -> dict:
-        body = json.dumps({"model": settings.LLM_MODEL, "messages": history, "tools": self.tools()}).encode()
-        request = urllib.request.Request(
-            f"{settings.LLM_BASE_URL}/chat/completions", data=body,
-            headers={"Authorization": f"Bearer {settings.LLM_API_KEY}", "Content-Type": "application/json"})
+    def ask_model(self, history: list[dict], tools: list[dict] | None = None) -> dict:
+        return call_model(history, self.tools() if tools is None else tools)
+
+
+def call_model(messages: list[dict], tools: list[dict]) -> dict:
+    """One chat completion. Raises ModelError with a readable reason when the endpoint fails."""
+    body = json.dumps({"model": settings.LLM_MODEL, "messages": messages, "tools": tools}).encode()
+    request = urllib.request.Request(
+        f"{settings.LLM_BASE_URL}/chat/completions", data=body,
+        headers={"Authorization": f"Bearer {settings.LLM_API_KEY}", "Content-Type": "application/json"})
+    try:
         with urllib.request.urlopen(request, timeout=120) as response:
             return json.load(response)["choices"][0]["message"]
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode(errors="replace")[:300]
+        hint = {401: "check LLM_API_KEY", 403: "check LLM_API_KEY", 404: "check LLM_BASE_URL (most end in /v1) and LLM_MODEL",
+                429: "the endpoint is rate limiting you, try again in a minute",
+                502: "the server is down, or a proxy in between couldn't reach it", 503: "the server is down or still loading the model"}.get(error.code, "check the endpoint's logs")
+        raise ModelError(f"The model returned HTTP {error.code}: {hint}. {detail}") from error
+    except (urllib.error.URLError, socket.timeout, TimeoutError) as error:
+        raise ModelError(f"Couldn't reach the model at {settings.LLM_BASE_URL}: {getattr(error, 'reason', error)}. "
+                         "Is the server running, and is LLM_BASE_URL right?") from error
+    except (KeyError, IndexError, json.JSONDecodeError) as error:
+        raise ModelError(f"The model's reply wasn't an OpenAI-style chat completion ({error}). Check LLM_BASE_URL.") from error
+
+
+def trim(history: list[dict], keep: int) -> None:
+    """Keep the instructions plus about the last `keep` messages.
+
+    The cut always lands on a question from a person, so a tool result never loses the model turn that asked for it.
+    """
+    if len(history) - 1 <= keep:
+        return
+    starts = [i for i, m in enumerate(history) if i > 0 and m["role"] == "user" and i >= len(history) - keep]
+    if starts:
+        del history[1:starts[0]]
+
+
+def check_tool_calling() -> str:
+    """Ask the model one question that needs a tool. Returns "" if it called the tool, else what went wrong.
+
+    A model that answers in plain text here would make up answers instead of reading the skills.
+    """
+    weather = tool("get_weather", "Get the current weather in a city.",
+                   city={"type": "string"}, unit={"type": "string", "enum": ["celsius", "fahrenheit"]})
+    reply = call_model([{"role": "user", "content": "What is the weather in Toronto, in celsius?"}], [weather])
+    if reply.get("tool_calls"):
+        return ""
+    return (f"{settings.LLM_MODEL} answered in plain text instead of calling a tool, so it would guess instead of "
+            f"reading the skills. Pick a model that calls tools, or set CHECK_MODEL=no to start anyway. "
+            f"It said: {(reply.get('content') or '')[:150]!r}")
 
 
 def tool(name: str, description: str, /, **properties: dict) -> dict:

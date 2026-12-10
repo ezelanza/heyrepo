@@ -52,5 +52,8 @@ LLM_MODEL = required("LLM_MODEL")
 MAX_STEPS = int(env("MAX_STEPS", "8"))                  # model turns per question
 COMMAND_TIMEOUT = int(env("COMMAND_TIMEOUT", "900"))    # seconds a command may run
 MAX_OUTPUT = int(env("MAX_OUTPUT", "3000"))             # characters of output posted to Slack
+MAX_HISTORY = int(env("MAX_HISTORY", "30"))             # messages a thread keeps, besides the instructions
+PROGRESS_SECONDS = int(env("PROGRESS_SECONDS", "20"))   # how often a running command posts its progress
+CHECK_MODEL = env("CHECK_MODEL", "yes").lower() not in ("no", "0", "false")  # check tool calling on start
 
 PROMPT_FILE = HERE / "prompt.md"

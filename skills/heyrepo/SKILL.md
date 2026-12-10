@@ -79,7 +79,9 @@ Slack CLI reads `.env` too, and a comment after a value becomes part of it.
 
 ## 5. Check that the model calls tools
 
-A model that doesn't call tools makes up answers instead of reading the skills. Check before starting:
+A model that doesn't call tools makes up answers instead of reading the skills. The bot checks this
+itself every time it starts, and stops with `Model check failed: ...` if the model answers in plain text.
+To check before you create the Slack app, run:
 
 ```bash
 cd <repo>-slack-bot && set -a && . ./.env && set +a
@@ -159,7 +161,8 @@ It works if:
   under the message while the model works, and turn into the answer when it's done (a minute or more with a
   small local model),
 - it answers with the steps from the matching skill, not generic advice, and
-- each command comes with **Run** and **Cancel**, and the output shows up after you tap **Run**.
+- each command comes with **Run** and **Cancel**. After you tap **Run**, the message shows
+  `still going, 0m 20s` and the last output lines while it runs, then the full result.
 
 If it doesn't use the skill, the skill's `description` doesn't match how people ask. Rewrite it in the
 words of the question, push it, send the bot `refresh` and ask again in a new thread.
@@ -189,8 +192,12 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | No 👀 on messages, `Couldn't add 👀` in the log | The app is missing `reactions:write`: restart `slack run`, or paste `manifest.json` again and reinstall |
 | Bot is online but never answers a DM | The app is missing `message.im`: restart `slack run`, or paste `manifest.json` again and reinstall |
 | Run button does nothing | Interactivity is off in the app, or the bot replied with your member ID: add it to `ALLOWED_USERS` and restart |
-| Made-up answers, no skill read | The model doesn't call tools; run step 5 and pick another model |
-| `HTTP Error 404` from the model | `LLM_BASE_URL` should end in `/v1` for most servers |
+| `Model check failed: ... answered in plain text` | The model doesn't call tools; pick another one (step 3). `CHECK_MODEL=no` starts anyway |
+| `I couldn't reach the model` or `Model check failed: Couldn't reach` | The model server isn't running, or `LLM_BASE_URL` is wrong |
+| `The model returned HTTP 401` | Wrong `LLM_API_KEY` |
+| `The model returned HTTP 404` | `LLM_BASE_URL` should end in `/v1` for most servers, or `LLM_MODEL` is misspelled |
+| Answers forget the start of a long thread | A thread keeps its last 30 messages (`MAX_HISTORY`); start a new thread for a new task |
+| `Stopped after 900 seconds` | The command ran past `COMMAND_TIMEOUT`; raise it in `.env` for long installs |
 
 ## Keep it safe
 
