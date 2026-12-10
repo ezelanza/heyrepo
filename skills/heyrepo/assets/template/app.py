@@ -71,8 +71,15 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
         post_run_button(client, channel, thread, command, why)
         return "Posted with a Run button. Wait for the person; don't assume it ran."
 
+    # Post "…" first, so people see the bot is working, and replace it with the answer when it's ready
+    writing = client.chat_postMessage(channel=channel, thread_ts=thread, text="…")
     history = conversations.setdefault(thread, agent.new_conversation())
-    client.chat_postMessage(channel=channel, thread_ts=thread, text=agent.answer(history, question, propose))
+    try:
+        answer = agent.answer(history, question, propose)
+    except Exception as error:
+        answer = f"Something went wrong: {error}"
+        print(f"Answer failed: {error}")
+    client.chat_update(channel=channel, ts=writing["ts"], text=answer)
 
 
 def post_run_button(client, channel: str, thread: str, command: str, why: str) -> None:
