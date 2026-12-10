@@ -77,7 +77,7 @@ class Agent:
             return json.load(response)["choices"][0]["message"]
 
 
-def tool(name: str, description: str, **properties: dict) -> dict:
+def tool(name: str, description: str, /, **properties: dict) -> dict:
     """An OpenAI-style tool definition where every property is required."""
     return {"type": "function", "function": {
         "name": name, "description": description,
