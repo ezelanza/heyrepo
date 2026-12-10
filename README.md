@@ -23,14 +23,14 @@ Or copy `skills/heyrepo/` into your project's `.agents/skills/` (Codex, Grok Bui
 
 Ask your coding agent:
 
-> Create a Slack bot for owner/repo.
+> Create a Slack bot for https://github.com/your-org/your-repo
 
 It creates the bot, walks you through the Slack app, checks that your model calls tools, and starts it.
 
 Or do it yourself:
 
 ```bash
-python3 skills/heyrepo/assets/create.py owner/repo
+python3 skills/heyrepo/assets/create.py https://github.com/your-org/your-repo
 ```
 
 Then follow the steps it prints: create the Slack app from the generated manifest, fill in `.env`, and

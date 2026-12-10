@@ -2,7 +2,7 @@
 
     python3 create.py <repo> [--name "My Bot"] [--dir my-bot] [--no-install]
 
-<repo> is a GitHub repo (owner/repo or a git URL) or a local folder. This writes a ready-to-fill bot folder:
+<repo> is a GitHub link (https://github.com/your-org/your-repo), the short form your-org/your-repo, or a local folder. This writes a ready-to-fill bot folder:
 the bot's code, a Slack app manifest named after the project, a .env with PROJECT set, and a Python venv
 with slack_bolt installed. You add the Slack tokens and the model, then start it.
 """
@@ -18,13 +18,13 @@ CODE = ["app.py", "agent.py", "project.py", "settings.py", "prompt.md", "require
 
 
 def project_name(repo: str) -> str:
-    """owner/repo, a git URL or a folder -> "repo"."""
+    """A GitHub link, your-org/your-repo or a folder -> "your-repo"."""
     return re.split(r"[/:]", repo.rstrip("/").removesuffix(".git"))[-1] or "project"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create a Slack bot that runs a project from its own skills.")
-    parser.add_argument("repo", help="GitHub repo (owner/repo or git URL) or a local folder")
+    parser.add_argument("repo", help="GitHub link (https://github.com/your-org/your-repo), your-org/your-repo, or a local folder")
     parser.add_argument("--name", help="the bot's name in Slack (default: '<repo> bot')")
     parser.add_argument("--dir", help="where to create the bot (default: ./<repo>-slack-bot)")
     parser.add_argument("--no-install", action="store_true", help="don't create the venv or install slack_bolt")

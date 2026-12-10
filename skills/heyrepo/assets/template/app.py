@@ -46,7 +46,7 @@ def refresh_every(minutes: int) -> None:
             print(f"Refresh failed, keeping the current skills: {error}")
 
 
-refresh()
+startup_summary = refresh()
 
 
 def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
@@ -131,7 +131,7 @@ def on_cancel(ack, body, client):
 
 
 if __name__ == "__main__":
-    print(f"{settings.PROJECT}: {len(skills)} skills ({', '.join(skills) or 'none'}) in {folder}")
+    print(startup_summary)
     if settings.REFRESH_MINUTES > 0:
         threading.Thread(target=refresh_every, args=(settings.REFRESH_MINUTES,), daemon=True).start()
     SocketModeHandler(app, settings.SLACK_APP_TOKEN).start()

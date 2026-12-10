@@ -16,8 +16,8 @@ Everything is created by `assets/create.py` in this skill. Don't write the bot f
 
 Ask for the repo if the user didn't say. Any of these works:
 
-- a GitHub repo: `owner/repo`
-- a git URL: `https://github.com/owner/repo.git`
+- a GitHub link: `https://github.com/your-org/your-repo`
+- or the short form: `your-org/your-repo`
 - a local folder, such as the repo you're working in now
 
 Then check that it has at least one skill:
@@ -81,7 +81,7 @@ cd <repo>-slack-bot && .venv/bin/python app.py
 ```
 
 It clones the repo and prints what it found, for example
-`owner/repo: 2 skills (install, upgrade) in .../.projects/owner_repo`.
+`https://github.com/your-org/your-repo at 1a2b3c4: 2 skills (install, upgrade)`.
 
 It keeps up with the repo on its own: it pulls it again every 10 minutes (`REFRESH_MINUTES` in `.env`,
 `0` to turn it off), and right away when someone sends it `refresh`. New and changed skills apply to new
