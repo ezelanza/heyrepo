@@ -29,7 +29,8 @@ Ask your coding agent:
 
 > Create a Slack bot for https://github.com/your-org/your-repo
 
-It creates the bot, walks you through the Slack app, asks which model to use, checks that it calls tools, and starts it.
+It creates the bot, asks which model to use, checks that it calls tools, then creates the Slack app and
+starts the bot with the Slack CLI. All you do in Slack is send one login message.
 
 Or do it yourself:
 
@@ -37,11 +38,18 @@ Or do it yourself:
 python3 skills/heyrepo/assets/create.py https://github.com/your-org/your-repo
 ```
 
-Then follow the steps it prints: create the Slack app from the generated manifest, fill in `.env`, and
-start it with `.venv/bin/python app.py`.
+Then put the model in `.env` and start it with the [Slack CLI](https://docs.slack.dev/tools/slack-cli),
+which creates and installs the Slack app and passes the bot its tokens:
 
-You need Python 3.10 or later, git, a Slack workspace where you can create apps, and a model that calls
-tools. The bot runs on your laptop; the model can run there too with Ollama, or be a hosted API such as
+```bash
+cd your-repo-slack-bot && slack run
+```
+
+Without the CLI, create the app from `manifest.json` at https://api.slack.com/apps, put its tokens in
+`.env`, and start it with `.venv/bin/python app.py`.
+
+You need Python 3.10 or later, git, a Slack workspace where you can create apps, the Slack CLI (your
+coding agent installs it if you say yes), and a model that calls tools. The bot runs on your laptop; the model can run there too with Ollama, or be a hosted API such as
 OpenAI or Anthropic. Your coding agent asks which. The repo needs at least one skill in
 `.agents/skills/`, `.claude/skills/` or `skills/`.
 
@@ -51,7 +59,7 @@ OpenAI or Anthropic. Your coding agent asks which. The repo needs at least one s
 |---|---|
 | `skills/heyrepo/SKILL.md` | The steps your coding agent follows, the check and the known errors |
 | `skills/heyrepo/assets/create.py` | Creates a bot folder for a repo in one command |
-| `skills/heyrepo/assets/template/` | The bot: `app.py` (Slack), `agent.py` (model and tools), `project.py` (clone and read skills), `settings.py` (all settings, from `.env`), `prompt.md` (the model's instructions) |
+| `skills/heyrepo/assets/template/` | The bot: `app.py` (Slack), `agent.py` (model and tools), `project.py` (clone and read skills), `settings.py` (all settings, from `.env`), `prompt.md` (the model's instructions), `manifest.json` (the Slack app), `hooks.json` (for the Slack CLI) |
 
 ## More like this
 

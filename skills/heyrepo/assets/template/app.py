@@ -55,7 +55,7 @@ def mark_as_read(client, channel: str, ts: str) -> None:
     try:
         client.reactions_add(channel=channel, timestamp=ts, name="eyes")
     except SlackApiError as error:
-        print(f"Couldn't add 👀 ({error.response['error']}). Paste manifest.yaml again and reinstall the app.")
+        print(f"Couldn't add 👀 ({error.response['error']}). Restart slack run, or paste manifest.json again and reinstall the app.")
 
 
 def reply_in_thread(client, channel: str, thread: str, question: str) -> None:

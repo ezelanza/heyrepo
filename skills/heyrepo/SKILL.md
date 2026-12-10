@@ -37,21 +37,12 @@ Needs Python 3.10 or later (`python3 --version`) and git.
 python3 <this skill>/assets/create.py <repo>
 ```
 
-This writes `./<repo>-slack-bot/` with the bot's code, a Slack app manifest named after the repo, a
-`.env` with `PROJECT` already set, and a venv with `slack_bolt`. Use `--name "Docs Bot"` for another
-name in Slack, or `--dir <folder>` for another location.
+This writes `./<repo>-slack-bot/` with the bot's code, a Slack app manifest (`manifest.json`) named
+after the repo, the Slack CLI hooks (`.slack/hooks.json`), a `.env` with `PROJECT` already set, and a venv
+with `slack_bolt` and Slack's CLI hooks. Use `--name "Docs Bot"` for another name in Slack, or
+`--dir <folder>` for another location.
 
-## 3. The user creates the Slack app
-
-They have to do this in the browser. Tell them:
-
-1. Go to https://api.slack.com/apps, choose **Create New App**, then **From a manifest**, pick the
-   workspace, and paste `<repo>-slack-bot/manifest.yaml`.
-2. **Basic Information**, then **App-Level Tokens**: create one with the `connections:write` scope.
-   That's the `xapp-` token.
-3. **Install App**: install it and copy the **Bot User OAuth Token** (`xoxb-`).
-
-## 4. The user chooses the model
+## 3. The user chooses the model
 
 This is the user's decision. Stop and ask; don't pick one for them, and don't reuse the key or model of
 the agent you're running in: the bot needs its own.
@@ -72,21 +63,22 @@ agent. A local model with Ollama is enough. Then give these options:
 | **Their own server** (vLLM, a company gateway) | Their team already runs one | Its URL, key and model name | The URL, usually ending in `/v1` |
 
 Say what changes: with a hosted model, the questions and the repo files the bot reads go to that
-provider. A small local model is slower and misses steps more often. Step 6 checks whichever they pick.
+provider. A small local model is slower and misses steps more often. Step 5 checks whichever they pick.
 
 If they choose Ollama and it isn't installed, tell them to install it from https://ollama.com, then run
 `ollama pull qwen3:8b` for them.
 
-## 5. Fill in `.env`
+## 4. Fill in `.env`
 
-Put the values in `<repo>-slack-bot/.env`. Never print the tokens or keys back.
+Put the values in `<repo>-slack-bot/.env`. Never print keys back.
 
-- `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` from step 3
-- `ALLOWED_USERS`: leave it empty for now. The first time the user taps **Run**, the bot replies with
-  their member ID. Add it here, comma-separated for several people, and restart the bot.
-- `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` from step 4
+- `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` from step 3
+- `ALLOWED_USERS`: leave it empty. The first time the user taps **Run**, the bot replies with their member
+  ID (it's also in the bot's output, `Run tapped by U...`). Add it, comma-separated for several people,
+  and restart the bot.
+- Leave `SLACK_BOT_TOKEN` and `SLACK_APP_TOKEN` empty: `slack run` in step 6 passes them to the bot.
 
-## 6. Check that the model calls tools
+## 5. Check that the model calls tools
 
 A model that doesn't call tools makes up answers instead of reading the skills. Check before starting:
 
@@ -100,13 +92,52 @@ curl -s "$LLM_BASE_URL/chat/completions" -H "Authorization: Bearer $LLM_API_KEY"
   "required":["city","unit"]}}}]}' | grep -q '"tool_calls"' && echo "calls tools" || echo "NO tool calls: pick another model"
 ```
 
-## 7. Start it
+## 6. Create the Slack app and start the bot
+
+The Slack CLI does this: it creates the app from `manifest.json`, installs it, and starts the bot with
+its tokens. The user only sends one message in Slack. Do every other part yourself.
+
+**Find the CLI.** Use `~/.slack/bin/slack` if it exists, or `slack` on the PATH if
+`slack _fingerprint` prints `d41d8cd98f00b204e9800998ecf8427e`. If neither, ask the user once whether
+you may install it with Slack's script, and run it only if they say yes:
 
 ```bash
-cd <repo>-slack-bot && .venv/bin/python app.py
+curl -fsSL https://downloads.slack-edge.com/slack-cli/install.sh | bash
 ```
 
-It clones the repo and prints what it found, for example
+**Log in.** Skip this if `slack auth list` already shows the workspace they want.
+
+1. Run `slack login --no-prompt`. It prints `/slackauthticket <ticket>` and exits.
+2. Tell the user to send that line as a message in any channel of the workspace. Slack shows them a
+   short code.
+3. Ask them for the code, then run `slack login --ticket <ticket> --challenge <code>`.
+
+**Start the bot.** Get the team ID from `slack auth list`, then run this in the background and keep it
+running:
+
+```bash
+cd <repo>-slack-bot && slack run --team <team_id>
+```
+
+The first run creates the app (Slack adds `(local)` to its name) and installs it. If the workspace is
+part of an Enterprise organization, the CLI stops and lists the workspaces to grant: ask the user which,
+then run it again with `--org-workspace-grant all` or `--org-workspace-grant <workspace ID>`. If the
+workspace needs an admin to approve new apps, tell the user; that part can't be automated.
+
+The CLI reinstalls the app when `manifest.json` changes, and restarts the bot when one of its own `.py`
+files changes (not the repo's: `.slack/hooks.json` limits the watch).
+
+**Without the CLI** (they said no, or can't install it), the user creates the app in the browser:
+
+1. Go to https://api.slack.com/apps, choose **Create New App**, then **From a manifest**, pick the
+   workspace, and paste `<repo>-slack-bot/manifest.json`.
+2. **Basic Information**, then **App-Level Tokens**: create one with the `connections:write` scope.
+   That's the `xapp-` token, for `SLACK_APP_TOKEN`.
+3. **Install App**: install it and copy the **Bot User OAuth Token** (`xoxb-`), for `SLACK_BOT_TOKEN`.
+
+Put both in `.env`, never print them back, and start it with `cd <repo>-slack-bot && .venv/bin/python app.py`.
+
+On start, the bot clones the repo and prints what it found, for example
 `https://github.com/your-org/your-repo at 1a2b3c4: 2 skills (install, upgrade)`.
 
 It keeps up with the repo on its own: it pulls it again every 10 minutes (`REFRESH_MINUTES` in `.env`,
@@ -134,21 +165,24 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | `app.py` | Slack: answers DMs and @mentions, posts Run buttons, runs a command after a tap |
 | `agent.py` | Asks the model and handles its tools: read a skill, read a file, propose a command |
 | `project.py` | Clones the repo, pulls updates, reads its skills and AGENTS.md |
-| `settings.py` | Every setting, read from `.env` |
+| `settings.py` | Every setting, read from `.env` (the Slack tokens come from `slack run`) |
+| `manifest.json` | The Slack app: name, permissions, events |
+| `.slack/hooks.json` | Tells the Slack CLI to start `app.py` with the bot's venv, and which files to watch |
 | `prompt.md` | The instructions the model gets. Edit it to change how the bot behaves |
 
 ## Known errors and fixes
 
 | Error | Fix |
 |---|---|
-| `Missing setting ...` | Fill that line in `.env` |
+| `Missing setting ...` | Fill that line in `.env`. For the Slack tokens, start it with `slack run` instead |
+| `slack login` says the ticket is invalid or expired | Tickets work once: run `slack login --no-prompt` again for a new one |
 | `0 skills` at start | The repo has no `SKILL.md` in `.agents/skills/`, `.claude/skills/` or `skills/` |
 | `git clone` fails | Wrong repo name, or a private repo: use a local folder or a URL git can access |
 | `invalid_auth` or `not_authed` | Swapped tokens: `SLACK_BOT_TOKEN` is `xoxb-`, `SLACK_APP_TOKEN` is `xapp-` |
-| No 👀 on messages, `Couldn't add 👀` in the log | The app is missing `reactions:write`; paste the manifest again and reinstall |
-| Bot is online but never answers a DM | The app is missing `message.im`; paste the manifest again and reinstall |
+| No 👀 on messages, `Couldn't add 👀` in the log | The app is missing `reactions:write`: restart `slack run`, or paste `manifest.json` again and reinstall |
+| Bot is online but never answers a DM | The app is missing `message.im`: restart `slack run`, or paste `manifest.json` again and reinstall |
 | Run button does nothing | Interactivity is off in the app, or the bot replied with your member ID: add it to `ALLOWED_USERS` and restart |
-| Made-up answers, no skill read | The model doesn't call tools; run step 6 and pick another model |
+| Made-up answers, no skill read | The model doesn't call tools; run step 5 and pick another model |
 | `HTTP Error 404` from the model | `LLM_BASE_URL` should end in `/v1` for most servers |
 
 ## Keep it safe

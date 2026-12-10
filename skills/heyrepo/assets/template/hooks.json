@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "get-hooks": ".venv/bin/python -m slack_cli_hooks.hooks.get_hooks"
+  },
+  "config": {
+    "protocol-version": [
+      "message-boundaries",
+      "default"
+    ],
+    "sdk-managed-connection-enabled": true,
+    "watch": {
+      "app": {
+        "paths": [
+          "app.py",
+          "agent.py",
+          "project.py",
+          "settings.py"
+        ],
+        "filter-regex": "\\.py$"
+      },
+      "manifest": {
+        "paths": [
+          "manifest.json"
+        ]
+      }
+    }
+  }
+}

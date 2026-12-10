@@ -3,10 +3,11 @@
     python3 create.py <repo> [--name "My Bot"] [--dir my-bot] [--no-install]
 
 <repo> is a GitHub link (https://github.com/your-org/your-repo), the short form your-org/your-repo, or a local folder. This writes a ready-to-fill bot folder:
-the bot's code, a Slack app manifest named after the project, a .env with PROJECT set, and a Python venv
-with slack_bolt installed. You add the Slack tokens and the model, then start it.
+the bot's code, a Slack app manifest named after the project, the Slack CLI hooks, a .env with PROJECT set, and a Python venv
+with slack_bolt installed, ready for the Slack CLI. You choose the model, then start it with slack run.
 """
 import argparse
+import json
 import pathlib
 import re
 import shutil
@@ -15,6 +16,11 @@ import sys
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "template"
 CODE = ["app.py", "agent.py", "project.py", "settings.py", "prompt.md", "requirements.txt"]
+
+
+def fill(text: str, name: str, project: str) -> str:
+    """Put the bot's name and the project into a template, escaped for JSON."""
+    return text.replace("{name}", json.dumps(name)[1:-1]).replace("{project}", json.dumps(project)[1:-1])
 
 
 def project_name(repo: str) -> str:
@@ -39,9 +45,10 @@ def main() -> None:
 
     for file in CODE:
         shutil.copy(TEMPLATE / file, out / file)
-    fill = lambda text: text.replace("{name}", bot_name).replace("{project}", args.repo)
-    (out / "manifest.yaml").write_text(fill((TEMPLATE / "manifest.yaml").read_text()))
-    (out / ".env").write_text(fill((TEMPLATE / "env.example").read_text()))
+    (out / "manifest.json").write_text(fill((TEMPLATE / "manifest.json").read_text(), bot_name, args.repo))
+    (out / ".slack").mkdir()
+    shutil.copy(TEMPLATE / "hooks.json", out / ".slack" / "hooks.json")   # for the Slack CLI (slack run)
+    (out / ".env").write_text((TEMPLATE / "env.example").read_text().replace("{project}", args.repo))
     (out / ".env").chmod(0o600)
     (out / ".gitignore").write_text(".env\n.venv/\n.projects/\n__pycache__/\n")
 
@@ -52,9 +59,10 @@ def main() -> None:
     print(f"""Created {out}
 
 Next:
-  1. Create the Slack app from {out / 'manifest.yaml'} (https://api.slack.com/apps > Create New App > From a manifest)
-  2. Choose the model (Ollama on this laptop, or a hosted API) and fill it and the Slack tokens in {out / '.env'}
-  3. Start it:  cd {out} && .venv/bin/python app.py""")
+  1. Choose the model (Ollama on this laptop, or a hosted API) and fill it in {out / '.env'}
+  2. Start it with the Slack CLI, which creates and installs the Slack app:  cd {out} && slack run
+     Without the CLI: create the app from {out / 'manifest.json'} at https://api.slack.com/apps,
+     put its tokens in .env, and start it with .venv/bin/python app.py""")
 
 
 if __name__ == "__main__":
