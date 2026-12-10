@@ -7,6 +7,7 @@ Start it with:  .venv/bin/python app.py
 """
 import re
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -19,6 +20,7 @@ import project
 import settings
 from agent import Agent
 
+sys.stdout.reconfigure(line_buffering=True)   # show each line right away, also under `slack run`
 app = App(token=settings.SLACK_BOT_TOKEN)
 conversations: dict[str, list] = {}   # Slack thread -> conversation with the model
 waiting: dict[str, str] = {}          # button id -> command waiting for a tap
@@ -177,4 +179,7 @@ if __name__ == "__main__":
         print("ALLOWED_USERS is empty: nobody can run commands yet. Tap Run in Slack to see your member ID.")
     if settings.REFRESH_MINUTES > 0:
         threading.Thread(target=refresh_every, args=(settings.REFRESH_MINUTES,), daemon=True).start()
-    SocketModeHandler(app, settings.SLACK_APP_TOKEN).start()
+    try:
+        SocketModeHandler(app, settings.SLACK_APP_TOKEN).start()
+    except KeyboardInterrupt:   # Ctrl+C, or `slack run` restarting the bot after a change
+        print("Stopped.")
