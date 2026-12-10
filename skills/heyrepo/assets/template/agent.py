@@ -1,7 +1,10 @@
 """The agent: asks the model, runs its read-only tools, and hands proposed commands to Slack."""
 import json
 import pathlib
+import platform
+import re
 import socket
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -11,8 +14,12 @@ import settings
 from project import Skill
 
 # Called when the model proposes a command: (command, why) -> what the model is told back
-SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
 ProposeCommand = Callable[[str, str], str]
+# Folders search and listing skip: version control, environments and caches
+SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+SHELL_BLOCK = re.compile(r"```(?:bash|sh|shell|zsh|console)[ \t]*\n(.*?)```", re.DOTALL)
+PLACEHOLDER = re.compile(r"<[A-Za-z][\w -]*>")   # <your-token>, <org>: not runnable as written
+REPEATED = "You already called this with the same arguments; the result is above. Use it, or answer now."
 
 
 class ModelError(Exception):
@@ -25,6 +32,7 @@ class Agent:
         self.skills = skills
         self.system_prompt = (settings.PROMPT_FILE.read_text()
                               .replace("{project}", str(folder))
+                              .replace("{host}", host_description())
                               .replace("{agents_md}", agents_md)
                               .replace("{skills}", "\n".join(f"- {s.name}: {s.description}" for s in skills.values())
                                        or "(no skills found)"))
@@ -36,15 +44,28 @@ class Agent:
         """Add the question to the conversation and work on it until the model replies in plain text."""
         history.append({"role": "user", "content": question})
         trim(history, settings.MAX_HISTORY)
-        for _ in range(settings.MAX_STEPS):
+        seen: set[tuple[str, str]] = set()
+        steps = 0
+        for _ in range(settings.MAX_STEPS * 2):   # repeated calls don't count as steps, up to this many turns
             reply = self.ask_model(history)
             history.append(reply)
             calls = reply.get("tool_calls") or []
             if not calls:
                 return reply.get("content") or "(no answer)"
+            new = False
             for call in calls:
-                result = self.use_tool(call["function"]["name"], call["function"].get("arguments") or "{}", propose)
+                name, arguments = call["function"]["name"], call["function"].get("arguments") or "{}"
+                key = (name, normalize(arguments))
+                if key in seen:
+                    result = REPEATED
+                else:
+                    seen.add(key)
+                    new = True
+                    result = self.use_tool(name, arguments, propose)
                 history.append({"role": "tool", "tool_call_id": call["id"], "content": result})
+            steps += new
+            if steps >= settings.MAX_STEPS:
+                break
         return self.final_answer(history)
 
     def final_answer(self, history: list[dict]) -> str:
@@ -154,6 +175,44 @@ def call_model(messages: list[dict], tools: list[dict]) -> dict:
                          "Is the server running, and is LLM_BASE_URL right?") from error
     except (KeyError, IndexError, json.JSONDecodeError) as error:
         raise ModelError(f"The model's reply wasn't an OpenAI-style chat completion ({error}). Check LLM_BASE_URL.") from error
+
+
+def normalize(arguments: str) -> str:
+    """Tool arguments in one form, so the same call written two ways counts as a repeat."""
+    try:
+        return json.dumps(json.loads(arguments), sort_keys=True).lower()
+    except json.JSONDecodeError:
+        return arguments.strip().lower()
+
+
+def commands_in(answer: str) -> list[str]:
+    """Shell commands the model pasted in its answer as code blocks, ready to offer with a Run button.
+
+    Blocks with placeholders such as <your-token> are left out: they can't run as written.
+    """
+    commands = []
+    for block in SHELL_BLOCK.findall(answer):
+        command = "\n".join(line.removeprefix("$ ") for line in block.strip().splitlines()).strip()
+        if command and not PLACEHOLDER.search(command) and command not in commands:
+            commands.append(command)
+    return commands
+
+
+def host_description() -> str:
+    """The machine the bot and its commands run on, so the model doesn't propose what can't run here."""
+    system = {"Darwin": "macOS"}.get(platform.system(), platform.system())
+    version = platform.mac_ver()[0] if system == "macOS" else platform.release()
+    cpu = ""
+    try:
+        if system == "macOS":
+            cpu = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True,
+                                 timeout=5).stdout.strip()
+        elif pathlib.Path("/proc/cpuinfo").exists():
+            cpu = next((line.split(":", 1)[1].strip() for line in pathlib.Path("/proc/cpuinfo").read_text().splitlines()
+                        if line.startswith("model name")), "")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return f"{system} {version}, {platform.machine()}" + (f", {cpu}" if cpu else "")
 
 
 def open_url(request: urllib.request.Request, timeout: int):

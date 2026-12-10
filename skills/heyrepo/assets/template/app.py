@@ -20,7 +20,7 @@ from slack_sdk.errors import SlackApiError
 
 import project
 import settings
-from agent import Agent, ModelError, check_tool_calling
+from agent import Agent, ModelError, check_tool_calling, commands_in
 
 sys.stdout.reconfigure(line_buffering=True)   # show each line right away, also under `slack run`
 app = App(token=settings.SLACK_BOT_TOKEN)
@@ -71,7 +71,10 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
         client.chat_postMessage(channel=channel, thread_ts=thread, text=text)
         return
 
+    proposed: list[str] = []
+
     def propose(command: str, why: str) -> str:
+        proposed.append(command.strip())
         post_run_button(client, channel, thread, command, why)
         return "Posted with a Run button. Wait for the person; don't assume it ran."
 
@@ -94,6 +97,9 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
         dots.join()   # so a last frame can't land on top of the answer
     text, blocks = for_slack(answer)
     client.chat_update(channel=channel, ts=writing["ts"], text=text, blocks=blocks)
+    # Some models paste commands instead of proposing them: offer those with a Run button too
+    for command in [c for c in commands_in(answer) if c not in proposed][:3]:
+        post_run_button(client, channel, thread, command, "From the answer above:")
 
 
 # Characters models use that read oddly in Slack: non-breaking hyphens, long dashes, special spaces

@@ -49,7 +49,7 @@ one skill in `.agents/skills/`, `.claude/skills/` or `skills/`.
 |---|---|
 | `skills/heyrepo/SKILL.md` | The steps your coding agent follows, the check and the known errors |
 | `skills/heyrepo/assets/create.py` | Creates a bot folder for a repo in one command |
-| `skills/heyrepo/assets/template/` | The bot: `app.py` (Slack), `agent.py` (model and tools), `project.py` (clone and read skills), `settings.py` (all settings, from `.env`), `prompt.md` (the model's instructions), `manifest.json` (the Slack app), `hooks.json` (for the Slack CLI) |
+| `skills/heyrepo/assets/template/` | The bot: `app.py` (Slack), `agent.py` (model and tools), `ask.py` (try a question without Slack), `project.py` (clone and read skills), `settings.py` (all settings, from `.env`), `prompt.md` (the model's instructions), `manifest.json` (the Slack app), `hooks.json` (for the Slack CLI) |
 
 ## More like this
 

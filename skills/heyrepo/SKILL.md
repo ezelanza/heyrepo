@@ -110,6 +110,17 @@ curl -s "$LLM_BASE_URL/chat/completions" -H "Authorization: Bearer $LLM_API_KEY"
   "required":["city","unit"]}}}]}' | grep -q '"tool_calls"' && echo "calls tools" || echo "NO tool calls: pick another model"
 ```
 
+Calling tools isn't enough: a small model can still skip the skills or ignore the writing rules. Ask the bot
+a real question in the terminal, without Slack, and read what it did:
+
+```bash
+cd <repo>-slack-bot && .venv/bin/python ask.py "how do I install this?"
+```
+
+It prints each tool call, the answer, and the commands it would offer with a Run button. Nothing runs. To
+compare models, put another one in front: `LLM_MODEL=qwen3:8b .venv/bin/python ask.py "..."`. If the answer
+doesn't follow the skill, pick another model.
+
 ## 6. Create the Slack app and start the bot
 
 The Slack CLI does this: it creates the app from `manifest.json`, installs it, and starts the bot with
@@ -189,8 +200,9 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 
 | File | What it does |
 |---|---|
-| `app.py` | Slack: answers DMs and @mentions, posts Run buttons, runs a command after a tap |
-| `agent.py` | Asks the model and handles its tools: read a skill, read a file or list a folder, search the files, propose a command. Prints each tool call to the log |
+| `app.py` | Slack: answers DMs and @mentions, posts Run buttons (also for commands the model pasted in its answer), runs a command after a tap |
+| `agent.py` | Asks the model and handles its tools: read a skill, read a file or list a folder, search the files, propose a command. Answers a repeated call without spending a step, and prints each call to the log |
+| `ask.py` | Asks the bot one question in the terminal, without Slack, and prints what it did |
 | `project.py` | Clones the repo, pulls updates, reads its skills and AGENTS.md |
 | `settings.py` | Every setting, read from `.env` (the Slack tokens come from `slack run`) |
 | `manifest.json` | The Slack app: name, permissions, events |

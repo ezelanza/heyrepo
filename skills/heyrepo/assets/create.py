@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "template"
-CODE = ["app.py", "agent.py", "project.py", "settings.py", "prompt.md", "requirements.txt"]
+CODE = ["app.py", "agent.py", "ask.py", "project.py", "settings.py", "prompt.md", "requirements.txt"]
 SLACK_NAME_MAX = 35   # Slack rejects a longer app name
 
 

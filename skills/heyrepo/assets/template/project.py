@@ -67,6 +67,10 @@ def read_header(path: pathlib.Path) -> dict[str, str]:
     return dict(re.findall(r"^(name|description):\s*(.+)$", parts[1], re.MULTILINE))
 
 
-def read_agents_md(folder: pathlib.Path, limit: int = 6000) -> str:
-    path = folder / "AGENTS.md"
-    return path.read_text()[:limit] if path.exists() else "(this project has no AGENTS.md)"
+def read_agents_md(folder: pathlib.Path) -> str:
+    """A note about AGENTS.md for the instructions. Not its text: pasted in, it pulls every answer toward
+    changing the code, even when someone only wants to run the project."""
+    if not (folder / "AGENTS.md").exists():
+        return "This project has no AGENTS.md."
+    return ("The project has an AGENTS.md: its rules for changing the code. Read it with read_file when the "
+            "question is about changing the code, or when no skill fits.")
