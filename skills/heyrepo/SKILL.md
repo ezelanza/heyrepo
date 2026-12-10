@@ -177,7 +177,8 @@ It works if:
 - 👀 shows up on the message right away: the bot got it. Then moving dots (●○○) appear **in a thread**
   under the message while the model works, and turn into the answer when it's done (a minute or more with a
   small local model),
-- it answers with the steps from the matching skill, not generic advice, and
+- it answers with the steps from the matching skill, not generic advice: the answer first, in a few short
+  lines, with bold and code rendered (no `**` or stray `bash` lines), and
 - each command comes with **Run** and **Cancel**. After you tap **Run**, the message shows
   `still going, 0m 20s` and the last output lines while it runs, then the full result.
 
@@ -194,12 +195,14 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | `settings.py` | Every setting, read from `.env` (the Slack tokens come from `slack run`) |
 | `manifest.json` | The Slack app: name, permissions, events |
 | `.slack/hooks.json` | Tells the Slack CLI to start `app.py` with the bot's venv, and which files to watch |
-| `prompt.md` | The instructions the model gets. Edit it to change how the bot behaves |
+| `prompt.md` | The instructions the model gets, including how to write answers. Edit it to change how the bot behaves or writes |
 
 ## Known errors and fixes
 
 | Error | Fix |
 |---|---|
+| Answers show `**`, or a `bash` line before commands | The bot was created by an older Hey Repo: copy `app.py` and `prompt.md` from `assets/template/` into the bot folder |
+| Answers are long, guess, or list options nobody asked for | Tighten "How to write the answer" in `prompt.md`. Small local models follow it less well than hosted ones |
 | `Remote branch # ... not found`, or a setting with a comment in it | A comment is on the same line as a value in `.env`; move it to its own line |
 | `Missing setting ...` | Fill that line in `.env`. For the Slack tokens, start it with `slack run` instead |
 | `slack login` says the ticket is invalid or expired | Tickets work once: run `slack login --no-prompt` again for a new one |

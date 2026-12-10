@@ -92,7 +92,20 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
     finally:
         done.set()
         dots.join()   # so a last frame can't land on top of the answer
-    client.chat_update(channel=channel, ts=writing["ts"], text=answer)
+    text, blocks = for_slack(answer)
+    client.chat_update(channel=channel, ts=writing["ts"], text=text, blocks=blocks)
+
+
+# Characters models use that read oddly in Slack: non-breaking hyphens, long dashes, special spaces
+PLAIN = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-",
+                       "\u00a0": " ", "\u202f": " "})
+MARKDOWN_LIMIT = 12000   # Slack's limit for the markdown blocks in one message
+
+
+def for_slack(answer: str) -> tuple[str, list[dict]]:
+    """The model writes standard Markdown; a markdown block makes Slack render it (bold, lists, code blocks)."""
+    answer = (answer.translate(PLAIN).strip() or "(no answer)")[:MARKDOWN_LIMIT]
+    return answer[:3000], [{"type": "markdown", "text": answer}]
 
 
 THINKING = ["●○○", "○●○", "○○●", "○●○"]
