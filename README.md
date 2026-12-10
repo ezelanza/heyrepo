@@ -47,6 +47,11 @@ endpoint (hosted, or a local server such as Ollama or vLLM). The repo needs at l
 | `skills/project-slack-bot/assets/create.py` | Creates a bot folder for a repo in one command |
 | `skills/project-slack-bot/assets/template/` | The bot: `app.py` (Slack), `agent.py` (model and tools), `project.py` (clone and read skills), `settings.py` (all settings, from `.env`), `prompt.md` (the model's instructions) |
 
+## More like this
+
+I share what I test with AI agents (what works, what breaks, and the fix) on LinkedIn.
+[Follow me there](https://www.linkedin.com/in/ezelanza) for more, and subscribe to the What Breaks newsletter.
+
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
