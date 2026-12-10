@@ -10,6 +10,10 @@ own skills and `AGENTS.md`, and it proposes commands with a **Run** button, so n
 person taps it. It pulls the repo every 10 minutes, so when the bot gets a step wrong, fix the skill,
 push it, and the bot and every other agent that reads it get the fix.
 
+Your coding agent only sets it up. The running bot doesn't need a harness: it's a small Python app
+that calls a model directly, without Claude Code, Codex or any other coding agent. So the model can be
+a free one on your laptop, with Ollama.
+
 ## Install the skill
 
 ```bash
@@ -25,7 +29,7 @@ Ask your coding agent:
 
 > Create a Slack bot for https://github.com/your-org/your-repo
 
-It creates the bot, walks you through the Slack app, checks that your model calls tools, and starts it.
+It creates the bot, walks you through the Slack app, asks which model to use, checks that it calls tools, and starts it.
 
 Or do it yourself:
 
@@ -36,8 +40,9 @@ python3 skills/heyrepo/assets/create.py https://github.com/your-org/your-repo
 Then follow the steps it prints: create the Slack app from the generated manifest, fill in `.env`, and
 start it with `.venv/bin/python app.py`.
 
-You need Python 3.10 or later, git, a Slack workspace where you can create apps, and an OpenAI-compatible
-endpoint (hosted, or a local server such as Ollama or vLLM). The repo needs at least one skill in
+You need Python 3.10 or later, git, a Slack workspace where you can create apps, and a model that calls
+tools. The bot runs on your laptop; the model can run there too with Ollama, or be a hosted API such as
+OpenAI or Anthropic. Your coding agent asks which. The repo needs at least one skill in
 `.agents/skills/`, `.claude/skills/` or `skills/`.
 
 ## What's inside

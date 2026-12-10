@@ -53,7 +53,7 @@ def main() -> None:
 
 Next:
   1. Create the Slack app from {out / 'manifest.yaml'} (https://api.slack.com/apps > Create New App > From a manifest)
-  2. Fill in the Slack tokens and the model in {out / '.env'}
+  2. Choose the model (Ollama on this laptop, or a hosted API) and fill it and the Slack tokens in {out / '.env'}
   3. Start it:  cd {out} && .venv/bin/python app.py""")
 
 

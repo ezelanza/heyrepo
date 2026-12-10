@@ -51,17 +51,42 @@ They have to do this in the browser. Tell them:
    That's the `xapp-` token.
 3. **Install App**: install it and copy the **Bot User OAuth Token** (`xoxb-`).
 
-## 4. Fill in `.env`
+## 4. The user chooses the model
 
-Put the values they give you in `<repo>-slack-bot/.env`. Never print the tokens back.
+This is the user's decision. Stop and ask; don't pick one for them, and don't reuse the key or model of
+the agent you're running in: the bot needs its own.
+
+Explain first: the bot runs on the machine that starts it, usually their laptop, and the commands it
+proposes run there too. It only answers while that machine is on and the bot is running. The model is
+the only part that can live somewhere else.
+
+Also say: you, the coding agent, are only needed for this setup. The running bot doesn't need a harness:
+it's a small Python app that calls the model directly, without Claude Code, Codex or any other coding
+agent. A local model with Ollama is enough. Then give these options:
+
+| Option | Good for | What they need | `.env` values |
+|---|---|---|---|
+| **On the laptop, with Ollama** | Free, nothing leaves the laptop | Ollama from https://ollama.com, about 8 GB of free memory, then `ollama pull qwen3:8b` | `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_API_KEY=ollama`, `LLM_MODEL=qwen3:8b` |
+| **Hosted, OpenAI** | Best answers, nothing to install; paid per use | An API key from https://platform.openai.com/api-keys | `LLM_BASE_URL=https://api.openai.com/v1`, the key, a model from their account that supports tool calling |
+| **Hosted, Anthropic** | Best answers, nothing to install; paid per use | An API key from https://console.anthropic.com | `LLM_BASE_URL=https://api.anthropic.com/v1`, the key, a current Claude model |
+| **Their own server** (vLLM, a company gateway) | Their team already runs one | Its URL, key and model name | The URL, usually ending in `/v1` |
+
+Say what changes: with a hosted model, the questions and the repo files the bot reads go to that
+provider. A small local model is slower and misses steps more often. Step 6 checks whichever they pick.
+
+If they choose Ollama and it isn't installed, tell them to install it from https://ollama.com, then run
+`ollama pull qwen3:8b` for them.
+
+## 5. Fill in `.env`
+
+Put the values in `<repo>-slack-bot/.env`. Never print the tokens or keys back.
 
 - `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` from step 3
 - `ALLOWED_USERS`: leave it empty for now. The first time the user taps **Run**, the bot replies with
   their member ID. Add it here, comma-separated for several people, and restart the bot.
-- `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`: any OpenAI-compatible endpoint. Ask which one: a hosted
-  API, or a local server such as Ollama (`http://localhost:11434/v1`) or vLLM (`http://localhost:8000/v1`).
+- `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` from step 4
 
-## 5. Check that the model calls tools
+## 6. Check that the model calls tools
 
 A model that doesn't call tools makes up answers instead of reading the skills. Check before starting:
 
@@ -75,7 +100,7 @@ curl -s "$LLM_BASE_URL/chat/completions" -H "Authorization: Bearer $LLM_API_KEY"
   "required":["city","unit"]}}}]}' | grep -q '"tool_calls"' && echo "calls tools" || echo "NO tool calls: pick another model"
 ```
 
-## 6. Start it
+## 7. Start it
 
 ```bash
 cd <repo>-slack-bot && .venv/bin/python app.py
@@ -119,7 +144,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | `invalid_auth` or `not_authed` | Swapped tokens: `SLACK_BOT_TOKEN` is `xoxb-`, `SLACK_APP_TOKEN` is `xapp-` |
 | Bot is online but never answers a DM | The app is missing `message.im`; paste the manifest again and reinstall |
 | Run button does nothing | Interactivity is off in the app, or the bot replied with your member ID: add it to `ALLOWED_USERS` and restart |
-| Made-up answers, no skill read | The model doesn't call tools; run step 5 and pick another model |
+| Made-up answers, no skill read | The model doesn't call tools; run step 6 and pick another model |
 | `HTTP Error 404` from the model | `LLM_BASE_URL` should end in `/v1` for most servers |
 
 ## Keep it safe
