@@ -52,5 +52,5 @@ d.text((x0 + 270, 440), "Cancel", font=f(30, False), fill=SOFT, anchor="mm")
 d.text((x0 + 30, 515), "nothing runs until", font=f(28, False), fill=GREY)
 d.text((x0 + 30, 553), "someone taps Run", font=f(28, False), fill=GREY)
 
-d.text((W // 2, 745), "You have a repo. Now it has a Slack bot.", font=f(40), fill=WHITE, anchor="mm")
+d.text((W // 2, 745), "Hey repo, how do I install you?", font=f(40), fill=WHITE, anchor="mm")
 im.save(os.path.join(OUT, "hero.png")); print("ok")

@@ -1,9 +1,9 @@
 ---
-name: project-slack-bot
+name: heyrepo
 description: Create a Slack bot for a repo, so people can ask it to install, run, check or fix the project from Slack. The bot reads the repo's own skills and AGENTS.md, and asks for a Run tap before any command. Use when asked to create a bot for a repo, add a Slack bot to a project, or control a project from Slack.
 ---
 
-# Create a Slack bot for a repo
+# Hey Repo: create a Slack bot for a repo
 
 The user gives you a repo; you create a bot that works with it. The bot clones the repo, reads its
 `AGENTS.md` and the skills in `.agents/skills/`, `.claude/skills/` or `skills/`, and answers questions in
