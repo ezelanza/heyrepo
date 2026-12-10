@@ -118,8 +118,8 @@ threads. A local folder isn't pulled; `refresh` rereads its skills.
 In Slack, DM the bot a task in plain words, without naming a skill, such as "how do I install this?".
 It works if:
 
-- 👀 shows up on the message right away: the bot got it. Then "…" appears **in a thread** under the
-  message while the model works, and turns into the answer when it's done (a minute or more with a
+- 👀 shows up on the message right away: the bot got it. Then moving dots (●○○) appear **in a thread**
+  under the message while the model works, and turn into the answer when it's done (a minute or more with a
   small local model),
 - it answers with the steps from the matching skill, not generic advice, and
 - each command comes with **Run** and **Cancel**, and the output shows up after you tap **Run**.

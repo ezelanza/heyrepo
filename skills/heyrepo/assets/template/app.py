@@ -71,15 +71,35 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
         post_run_button(client, channel, thread, command, why)
         return "Posted with a Run button. Wait for the person; don't assume it ran."
 
-    # Post "…" first, so people see the bot is working, and replace it with the answer when it's ready
-    writing = client.chat_postMessage(channel=channel, thread_ts=thread, text="…")
+    # Show moving dots while the model works, then replace them with the answer
+    writing = client.chat_postMessage(channel=channel, thread_ts=thread, text=THINKING[0])
+    done = threading.Event()
+    dots = threading.Thread(target=animate, args=(client, channel, writing["ts"], done), daemon=True)
+    dots.start()
     history = conversations.setdefault(thread, agent.new_conversation())
     try:
         answer = agent.answer(history, question, propose)
     except Exception as error:
         answer = f"Something went wrong: {error}"
         print(f"Answer failed: {error}")
+    finally:
+        done.set()
+        dots.join()   # so a last frame can't land on top of the answer
     client.chat_update(channel=channel, ts=writing["ts"], text=answer)
+
+
+THINKING = ["●○○", "○●○", "○○●", "○●○"]
+
+
+def animate(client, channel: str, ts: str, done: threading.Event) -> None:
+    """Move the dots every 1.5 seconds (Slack allows about 50 edits a minute), for up to 5 minutes."""
+    for step in range(1, 200):
+        if done.wait(1.5):
+            return
+        try:
+            client.chat_update(channel=channel, ts=ts, text=THINKING[step % len(THINKING)])
+        except SlackApiError:
+            pass   # a skipped frame doesn't matter
 
 
 def post_run_button(client, channel: str, thread: str, command: str, why: str) -> None:
