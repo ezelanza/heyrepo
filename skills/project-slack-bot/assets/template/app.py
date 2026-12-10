@@ -1,0 +1,99 @@
+"""The Slack side: answers DMs and @mentions, and runs a command only when an allowed person taps Run.
+
+Start it with:  .venv/bin/python app.py
+"""
+import re
+import subprocess
+import uuid
+
+from slack_bolt import App
+from slack_bolt.adapter.socket_mode import SocketModeHandler
+
+import project
+import settings
+from agent import Agent
+
+folder = project.fetch(settings.PROJECT, settings.PROJECT_REF, settings.CACHE_DIR)
+skills = project.load_skills(folder)
+agent = Agent(folder, skills, project.read_agents_md(folder))
+
+app = App(token=settings.SLACK_BOT_TOKEN)
+conversations: dict[str, list] = {}   # Slack thread -> conversation with the model
+waiting: dict[str, str] = {}          # button id -> command waiting for a tap
+
+
+def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
+    def propose(command: str, why: str) -> str:
+        post_run_button(client, channel, thread, command, why)
+        return "Posted with a Run button. Wait for the person; don't assume it ran."
+
+    history = conversations.setdefault(thread, agent.new_conversation())
+    client.chat_postMessage(channel=channel, thread_ts=thread, text=agent.answer(history, question, propose))
+
+
+def post_run_button(client, channel: str, thread: str, command: str, why: str) -> None:
+    button_id = uuid.uuid4().hex[:12]
+    waiting[button_id] = command
+    client.chat_postMessage(channel=channel, thread_ts=thread, text=f"Run this? {command}", blocks=[
+        {"type": "section", "text": {"type": "mrkdwn", "text": f"{why}\n```{command}```"}},
+        {"type": "actions", "elements": [
+            {"type": "button", "text": {"type": "plain_text", "text": "Run"}, "style": "primary",
+             "action_id": "run", "value": button_id},
+            {"type": "button", "text": {"type": "plain_text", "text": "Cancel"},
+             "action_id": "cancel", "value": button_id}]}])
+
+
+def run_command(command: str) -> tuple[str, str]:
+    """Run a command in the project folder. Returns (exit code, the end of its output)."""
+    try:
+        done = subprocess.run(command, shell=True, cwd=folder, capture_output=True, text=True,
+                              timeout=settings.COMMAND_TIMEOUT)
+        return str(done.returncode), (done.stdout + done.stderr)[-settings.MAX_OUTPUT:] or "(no output)"
+    except subprocess.TimeoutExpired:
+        return "timeout", f"Stopped after {settings.COMMAND_TIMEOUT} seconds."
+
+
+# ---- Slack events -------------------------------------------------------------------
+
+@app.event("app_mention")
+def on_mention(event, client):
+    question = re.sub(r"<@[A-Z0-9]+>", "", event["text"]).strip()
+    reply_in_thread(client, event["channel"], event.get("thread_ts", event["ts"]), question)
+
+
+@app.event("message")
+def on_direct_message(event, client):
+    if event.get("channel_type") == "im" and not event.get("bot_id") and not event.get("subtype"):
+        reply_in_thread(client, event["channel"], event.get("thread_ts", event["ts"]), event["text"])
+
+
+@app.action("run")
+def on_run(ack, body, client):
+    ack()
+    channel, message, user = body["channel"]["id"], body["message"], body["user"]["id"]
+    if user not in settings.ALLOWED_USERS:
+        client.chat_postEphemeral(channel=channel, user=user, text="Only the people in ALLOWED_USERS can run commands.")
+        return
+    command = waiting.pop(body["actions"][0]["value"], None)
+    if command is None:
+        client.chat_update(channel=channel, ts=message["ts"], text="This command already ran or expired.", blocks=[])
+        return
+
+    client.chat_update(channel=channel, ts=message["ts"], text=f"Running: {command}", blocks=[])
+    code, output = run_command(command)
+    thread = message.get("thread_ts", message["ts"])
+    client.chat_postMessage(channel=channel, thread_ts=thread, text=f"`{command}` exited {code}\n```{output}```")
+    conversations.setdefault(thread, agent.new_conversation()).append(
+        {"role": "user", "content": f"I ran `{command}`. Exit code {code}. Output:\n{output}"})
+
+
+@app.action("cancel")
+def on_cancel(ack, body, client):
+    ack()
+    waiting.pop(body["actions"][0]["value"], None)
+    client.chat_update(channel=body["channel"]["id"], ts=body["message"]["ts"], text="Cancelled, nothing ran.", blocks=[])
+
+
+if __name__ == "__main__":
+    print(f"{settings.PROJECT}: {len(skills)} skills ({', '.join(skills) or 'none'}) in {folder}")
+    SocketModeHandler(app, settings.SLACK_APP_TOKEN).start()

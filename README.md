@@ -1,11 +1,10 @@
 # project-slack-bot
 
-An agent skill that teaches your coding agent to add a Slack bot to your project. The bot answers
-"how do I install this?" or "why is it failing?" in Slack by reading your project's own skills and
-`AGENTS.md`, and it proposes commands with a **Run** button, so nothing runs until a person taps it.
+You have a repo. This creates a Slack bot to interact with it.
 
-Your skills already tell agents how to run your project. This puts them to work for your team, and
-every time the bot gets a step wrong, you fix the skill, so every agent that reads it gets the fix.
+Ask the bot "how do I install this?" or "why is it failing?" in Slack. It answers by reading the repo's
+own skills and `AGENTS.md`, and it proposes commands with a **Run** button, so nothing runs until a
+person taps it. When the bot gets a step wrong, fix the skill, and every agent that reads it gets the fix.
 
 ## Install the skill
 
@@ -18,22 +17,32 @@ Or copy `skills/project-slack-bot/` into your project's `.agents/skills/` (Codex
 
 ## Use it
 
-In your project, ask your coding agent:
+Ask your coding agent:
 
-> Add a Slack bot that runs this project.
+> Create a Slack bot for owner/repo.
 
-The agent copies the bot, walks you through creating the Slack app, checks that your model calls tools,
-and starts the bot. You need Python 3.10 or later, a Slack workspace where you can create apps, and an
-OpenAI-compatible endpoint (hosted, or a local server such as Ollama or vLLM). Your project needs at
-least one skill; if it has none, the agent offers to write one first.
+It creates the bot, walks you through the Slack app, checks that your model calls tools, and starts it.
+
+Or do it yourself:
+
+```bash
+python3 skills/project-slack-bot/assets/create.py owner/repo
+```
+
+Then follow the steps it prints: create the Slack app from the generated manifest, fill in `.env`, and
+start it with `.venv/bin/python app.py`.
+
+You need Python 3.10 or later, git, a Slack workspace where you can create apps, and an OpenAI-compatible
+endpoint (hosted, or a local server such as Ollama or vLLM). The repo needs at least one skill in
+`.agents/skills/`, `.claude/skills/` or `skills/`.
 
 ## What's inside
 
 | File | What it is |
 |---|---|
-| `skills/project-slack-bot/SKILL.md` | The steps your agent follows, the check and the known errors |
-| `skills/project-slack-bot/assets/bot.py` | The bot, about 200 lines of Python on Bolt for Python |
-| `skills/project-slack-bot/assets/manifest.yaml` | The Slack app manifest: Socket Mode, DMs and mentions |
+| `skills/project-slack-bot/SKILL.md` | The steps your coding agent follows, the check and the known errors |
+| `skills/project-slack-bot/assets/create.py` | Creates a bot folder for a repo in one command |
+| `skills/project-slack-bot/assets/template/` | The bot: `app.py` (Slack), `agent.py` (model and tools), `project.py` (clone and read skills), `settings.py` (all settings, from `.env`), `prompt.md` (the model's instructions) |
 
 ## License
 
