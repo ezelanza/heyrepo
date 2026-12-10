@@ -118,6 +118,8 @@ threads. A local folder isn't pulled; `refresh` rereads its skills.
 In Slack, DM the bot a task in plain words, without naming a skill, such as "how do I install this?".
 It works if:
 
+- 👀 shows up on the message right away: the bot got it. The answer comes **in a thread** under the
+  message, after the model is done (a minute or more with a small local model),
 - it answers with the steps from the matching skill, not generic advice, and
 - each command comes with **Run** and **Cancel**, and the output shows up after you tap **Run**.
 
@@ -142,6 +144,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | `0 skills` at start | The repo has no `SKILL.md` in `.agents/skills/`, `.claude/skills/` or `skills/` |
 | `git clone` fails | Wrong repo name, or a private repo: use a local folder or a URL git can access |
 | `invalid_auth` or `not_authed` | Swapped tokens: `SLACK_BOT_TOKEN` is `xoxb-`, `SLACK_APP_TOKEN` is `xapp-` |
+| No 👀 on messages, `Couldn't add 👀` in the log | The app is missing `reactions:write`; paste the manifest again and reinstall |
 | Bot is online but never answers a DM | The app is missing `message.im`; paste the manifest again and reinstall |
 | Run button does nothing | Interactivity is off in the app, or the bot replied with your member ID: add it to `ALLOWED_USERS` and restart |
 | Made-up answers, no skill read | The model doesn't call tools; run step 6 and pick another model |

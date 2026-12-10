@@ -13,6 +13,7 @@ import uuid
 
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
+from slack_sdk.errors import SlackApiError
 
 import project
 import settings
@@ -47,6 +48,14 @@ def refresh_every(minutes: int) -> None:
 
 
 startup_summary = refresh()
+
+
+def mark_as_read(client, channel: str, ts: str) -> None:
+    """Put 👀 on the message right away, so people know the bot got it while the model thinks."""
+    try:
+        client.reactions_add(channel=channel, timestamp=ts, name="eyes")
+    except SlackApiError as error:
+        print(f"Couldn't add 👀 ({error.response['error']}). Paste manifest.yaml again and reinstall the app.")
 
 
 def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
@@ -93,12 +102,14 @@ def run_command(command: str) -> tuple[str, str]:
 @app.event("app_mention")
 def on_mention(event, client):
     question = re.sub(r"<@[A-Z0-9]+>", "", event["text"]).strip()
+    mark_as_read(client, event["channel"], event["ts"])
     reply_in_thread(client, event["channel"], event.get("thread_ts", event["ts"]), question)
 
 
 @app.event("message")
 def on_direct_message(event, client):
     if event.get("channel_type") == "im" and not event.get("bot_id") and not event.get("subtype"):
+        mark_as_read(client, event["channel"], event["ts"])
         reply_in_thread(client, event["channel"], event.get("thread_ts", event["ts"]), event["text"])
 
 
