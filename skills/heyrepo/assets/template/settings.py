@@ -29,7 +29,8 @@ def required(key: str) -> str:
 # Slack
 SLACK_BOT_TOKEN = required("SLACK_BOT_TOKEN")    # xoxb-...
 SLACK_APP_TOKEN = required("SLACK_APP_TOKEN")    # xapp-...
-ALLOWED_USERS = {u.strip() for u in required("ALLOWED_USERS").split(",") if u.strip()}
+# Slack member IDs that may tap Run. Empty at first: tap Run and the bot shows your ID.
+ALLOWED_USERS = {u.strip() for u in os.environ.get("ALLOWED_USERS", "").split(",") if u.strip()}
 
 # The project: a GitHub repo (owner/repo or a git URL) or a local folder
 PROJECT = required("PROJECT")

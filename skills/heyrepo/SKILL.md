@@ -50,13 +50,14 @@ They have to do this in the browser. Tell them:
 2. **Basic Information**, then **App-Level Tokens**: create one with the `connections:write` scope.
    That's the `xapp-` token.
 3. **Install App**: install it and copy the **Bot User OAuth Token** (`xoxb-`).
-4. Their member ID, for `ALLOWED_USERS`: Slack profile, then **⋮**, then **Copy member ID**.
 
 ## 4. Fill in `.env`
 
 Put the values they give you in `<repo>-slack-bot/.env`. Never print the tokens back.
 
-- `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `ALLOWED_USERS` from step 3
+- `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` from step 3
+- `ALLOWED_USERS`: leave it empty for now. The first time the user taps **Run**, the bot replies with
+  their member ID. Add it here, comma-separated for several people, and restart the bot.
 - `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`: any OpenAI-compatible endpoint. Ask which one: a hosted
   API, or a local server such as Ollama (`http://localhost:11434/v1`) or vLLM (`http://localhost:8000/v1`).
 
@@ -117,7 +118,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | `git clone` fails | Wrong repo name, or a private repo: use a local folder or a URL git can access |
 | `invalid_auth` or `not_authed` | Swapped tokens: `SLACK_BOT_TOKEN` is `xoxb-`, `SLACK_APP_TOKEN` is `xapp-` |
 | Bot is online but never answers a DM | The app is missing `message.im`; paste the manifest again and reinstall |
-| Run button does nothing | Interactivity is off in the app, or the user isn't in `ALLOWED_USERS` |
+| Run button does nothing | Interactivity is off in the app, or the bot replied with your member ID: add it to `ALLOWED_USERS` and restart |
 | Made-up answers, no skill read | The model doesn't call tools; run step 5 and pick another model |
 | `HTTP Error 404` from the model | `LLM_BASE_URL` should end in `/v1` for most servers |
 

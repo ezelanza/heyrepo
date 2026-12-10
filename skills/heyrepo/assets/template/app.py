@@ -107,7 +107,10 @@ def on_run(ack, body, client):
     ack()
     channel, message, user = body["channel"]["id"], body["message"], body["user"]["id"]
     if user not in settings.ALLOWED_USERS:
-        client.chat_postEphemeral(channel=channel, user=user, text="Only the people in ALLOWED_USERS can run commands.")
+        client.chat_postEphemeral(channel=channel, user=user, text=(
+            f"Only the people in ALLOWED_USERS can run commands. Your member ID is `{user}`. To allow yourself, "
+            f"add it to ALLOWED_USERS in .env (comma-separated) and restart the bot."))
+        print(f"Run tapped by {user}, who isn't in ALLOWED_USERS")
         return
     command = waiting.pop(body["actions"][0]["value"], None)
     if command is None:
@@ -132,6 +135,8 @@ def on_cancel(ack, body, client):
 
 if __name__ == "__main__":
     print(startup_summary)
+    if not settings.ALLOWED_USERS:
+        print("ALLOWED_USERS is empty: nobody can run commands yet. Tap Run in Slack to see your member ID.")
     if settings.REFRESH_MINUTES > 0:
         threading.Thread(target=refresh_every, args=(settings.REFRESH_MINUTES,), daemon=True).start()
     SocketModeHandler(app, settings.SLACK_APP_TOKEN).start()
