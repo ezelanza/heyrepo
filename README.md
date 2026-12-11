@@ -6,13 +6,15 @@ runs and fixes it, using the repo's own agent skills. Works with hosted or local
 ![A repo's skills, read by the bot, answering in a team chat with a Run button](docs/hero.png)
 
 Ask the bot "how do I install this?" or "why is it failing?" in Slack. It answers by reading the repo's
-own skills and `AGENTS.md`, and it proposes commands with a **Run** button, so nothing runs until a
-person taps it. It pulls the repo every 10 minutes, so when the bot gets a step wrong, fix the skill,
-push it, and the bot and every other agent that reads it get the fix.
+own skills, and the docs they point to, and it proposes commands with a **Run** button, so nothing runs
+until a person taps it. It pulls the repo every 10 minutes (a GitHub repo, or a local clone with no
+uncommitted changes), so when the bot gets a step wrong, fix the skill, push it, and the bot and every
+other agent that reads it get the fix.
 
 Your coding agent only sets it up. The running bot doesn't need a harness: it's a small Python app
 that calls a model directly, without Claude Code, Codex or any other coding agent. So the model can be
-a free one on your laptop, with Ollama.
+a free one on your laptop, with Ollama. Small local models miss steps more often than hosted ones, so
+try yours in the terminal before you open Slack (see below).
 
 ## Install the skill
 
@@ -38,10 +40,18 @@ It asks which model to use (it finds Ollama on your laptop, or takes an OpenAI, 
 checks that the model calls tools, logs you in to Slack and starts the bot. You answer two questions and
 type one code from Slack. Then DM the bot: "how do I install this?"
 
+To see what the bot does with a question before you use Slack, ask it in the terminal. It prints each
+file it reads, the answer, and the commands it would offer with a Run button. Nothing runs.
+
+```bash
+cd your-repo-slack-bot && .venv/bin/python ask.py "how do I install this?"
+```
+
 Or ask your coding agent: "Create a Slack bot for https://github.com/your-org/your-repo".
 
 You need Python 3.10 or later, git, and a Slack workspace where you can create apps. The repo needs at least
-one skill in `.agents/skills/`, `.claude/skills/` or `skills/`.
+one skill in `.agents/skills/`, `.claude/skills/` or `skills/`. No skills yet? Your coding agent offers to
+write one that points to the repo's docs.
 
 ## What's inside
 

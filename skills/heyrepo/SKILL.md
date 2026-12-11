@@ -206,7 +206,7 @@ words of the question, push it, send the bot `refresh` and ask again in a new th
 | `app.py` | Slack: answers DMs and @mentions, posts Run buttons (also for commands the model pasted in its answer), runs a command after a tap. Saves each thread in `.threads/`, so a restart doesn't make it forget |
 | `agent.py` | Asks the model and handles its tools: read a skill, read a file or list a folder, search the files, propose a command. Answers a repeated call without spending a step, and prints each call to the log |
 | `ask.py` | Asks the bot one question in the terminal, without Slack, and prints what it did |
-| `project.py` | Clones the repo, pulls updates, reads its skills and AGENTS.md |
+| `project.py` | Clones the repo or uses a local folder, pulls updates (a local clone only when it's clean), reads its skills, and notes whether it has an AGENTS.md |
 | `settings.py` | Every setting, read from `.env` (the Slack tokens come from `slack run`) |
 | `manifest.json` | The Slack app: name, permissions, events |
 | `.slack/hooks.json` | Tells the Slack CLI to start `app.py` with the bot's venv, and which files to watch |
