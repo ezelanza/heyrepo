@@ -21,7 +21,8 @@ python3 skills/heyrepo/assets/create.py https://github.com/ezelanza/heyrepo --di
 rm -rf /tmp/heyrepo-check
 ```
 
-The first line must print nothing. The second must print `Created` with the folder (`/private/tmp/heyrepo-check` on macOS) and the next steps.
+The first line must print nothing. If `python3.10` is installed, run the first line with it too: the bot
+supports Python 3.10, and newer syntax (such as nested double quotes in f-strings) breaks it. The second must print `Created` with the folder (`/private/tmp/heyrepo-check` on macOS) and the next steps.
 
 ## Rules
 
