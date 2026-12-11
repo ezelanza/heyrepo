@@ -177,10 +177,11 @@ On start, the bot clones the repo and prints what it found, for example
 `https://github.com/your-org/your-repo at 1a2b3c4: 2 skills (install, upgrade)`.
 
 It keeps up with the repo on its own: it pulls it again every 10 minutes (`REFRESH_MINUTES` in `.env`,
-`0` to turn it off), and right away when someone sends it `refresh`. New and changed skills apply to new
-threads. A local folder that is a git clone is pulled too, but only when it has no uncommitted changes and
+`0` to turn it off), and right away when someone sends it `refresh`. New and changed skills apply right
+away, also in open threads. A local folder that is a git clone is pulled too, but only when it has no uncommitted changes and
 its branch can fast-forward; otherwise the bot leaves it as it is, keeps its current skills, and the log
-says why (`Not pulling ...`).
+says why (`Not pulling ...`). Ask it "did you refresh?" and it answers from its own state: when it
+last pulled, the commit, and why a pull was skipped.
 
 ## Check that it works
 

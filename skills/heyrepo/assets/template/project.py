@@ -3,9 +3,11 @@ import os
 import pathlib
 import re
 import subprocess
+import time
 from dataclasses import dataclass
 
 SKILL_FOLDERS = (".agents/skills", ".claude/skills", "skills")  # the first folder wins on a name clash
+last_pull_note = ""   # why the last pull of a local folder was skipped, or "" if it pulled
 
 
 @dataclass
@@ -46,6 +48,14 @@ def pull_local(folder: pathlib.Path) -> None:
     It pulls only when there are no uncommitted changes and the branch can fast-forward. Otherwise it leaves
     the folder as it is and says why, and the bot keeps using what's there.
     """
+    global last_pull_note
+    last_pull_note = ""
+
+    def skip(reason: str) -> None:
+        global last_pull_note
+        last_pull_note = reason
+        print(f"Not pulling {folder}: {reason}")
+
     def git(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, timeout=120,
                               env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})   # fail, don't wait for a password
@@ -53,15 +63,23 @@ def pull_local(folder: pathlib.Path) -> None:
     if git("rev-parse", "--is-inside-work-tree").returncode != 0:
         return   # not a git repo: nothing to pull
     if git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}").returncode != 0:
-        print(f"Not pulling {folder}: its branch doesn't track a remote branch.")
-        return
+        return skip("its branch doesn't track a remote branch.")
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
-        print(f"Not pulling {folder}: it has uncommitted changes. Commit or stash them, and it pulls again.")
-        return
+        return skip("it has uncommitted changes. Commit or stash them, and it pulls again.")
     done = git("pull", "--ff-only", "--quiet")
     if done.returncode != 0:
         lines = (done.stderr or done.stdout).strip().splitlines()
-        print(f"Not pulling {folder}: {lines[-1] if lines else 'git pull failed'}")
+        skip(lines[-1] if lines else "git pull failed")
+
+
+def status(project: str, commit: str, skills: dict, refresh_minutes: int) -> str:
+    """What the bot knows about itself, for the model: so "did you refresh?" gets a real answer."""
+    note = f" The last pull was skipped: {last_pull_note}" if last_pull_note else ""
+    every = f"every {refresh_minutes} minutes" if refresh_minutes else "only when asked"
+    return (f"You read {project} at commit {commit or '(not a git repo)'}, last refreshed "
+            f"{time.strftime('%Y-%m-%d %H:%M %Z')}.{note} You refresh it (pull the repo and reread its skills and "
+            f"docs) {every}, and right away when someone sends the single word `refresh`. "
+            f"Skills loaded: {', '.join(skills) or 'none'}.")
 
 
 def run_git(folder: pathlib.Path, *args: str) -> None:

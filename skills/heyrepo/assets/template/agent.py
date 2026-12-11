@@ -27,12 +27,13 @@ class ModelError(Exception):
 
 
 class Agent:
-    def __init__(self, folder: pathlib.Path, skills: dict[str, Skill], agents_md: str):
+    def __init__(self, folder: pathlib.Path, skills: dict[str, Skill], agents_md: str, status: str = ""):
         self.folder = folder
         self.skills = skills
         self.system_prompt = (settings.PROMPT_FILE.read_text()
                               .replace("{project}", str(folder))
                               .replace("{host}", host_description())
+                              .replace("{status}", status or "(no status)")
                               .replace("{agents_md}", agents_md)
                               .replace("{skills}", "\n".join(f"- {s.name}: {s.description}" for s in skills.values())
                                        or "(no skills found)"))

@@ -30,6 +30,11 @@ waiting: dict[str, str] = {}          # button id -> command waiting for a tap
 busy = threading.Lock()               # a refresh never runs while a command is running, and the reverse
 
 
+last_refresh = {"at": "", "summary": ""}   # for questions like "did you refresh the docs?"
+ABOUT_REFRESH = re.compile(r"\b(refresh(ed)?|pull(ed)?|sync(ed)?|up to date|latest)\b", re.IGNORECASE)
+ABOUT_ME = re.compile(r"\b(you|your|docs?|repo|skills?|project)\b", re.IGNORECASE)
+
+
 def refresh() -> str:
     """Pull the repo and reload its skills and AGENTS.md. Returns a one-line summary."""
     global folder, skills, agent
@@ -37,10 +42,20 @@ def refresh() -> str:
         before = project.commit(folder) if "folder" in globals() else ""
         folder = project.fetch(settings.PROJECT, settings.PROJECT_REF, settings.CACHE_DIR)
         skills = project.load_skills(folder)
-        agent = Agent(folder, skills, project.read_agents_md(folder))
         after = project.commit(folder)
+        agent = Agent(folder, skills, project.read_agents_md(folder), project.status(settings.PROJECT, after, skills, settings.REFRESH_MINUTES))
     change = f"{before} -> {after}" if before and before != after else (after or "local folder")
-    return f"{settings.PROJECT} at {change}: {len(skills)} skills ({', '.join(skills) or 'none'})"
+    summary = f"{settings.PROJECT} at {change}: {len(skills)} skills ({', '.join(skills) or 'none'})"
+    last_refresh.update(at=time.strftime("%Y-%m-%d %H:%M"), summary=summary)
+    return summary
+
+
+def about_refresh() -> str:
+    """The bot's own refresh state, from the code instead of the model: a small model guesses at it."""
+    note = f" The last pull was skipped: {project.last_pull_note}" if project.last_pull_note else ""
+    every = f"every {settings.REFRESH_MINUTES} minutes" if settings.REFRESH_MINUTES else "only when asked"
+    return (f"I last refreshed at {last_refresh['at']}: {last_refresh['summary']}.{note}\n"
+            f"I refresh {every}. Send `refresh` to do it now.")
 
 
 def refresh_every(minutes: int) -> None:
@@ -72,6 +87,10 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
         client.chat_postMessage(channel=channel, thread_ts=thread, text=text)
         return
 
+    if "?" in question and ABOUT_REFRESH.search(question) and ABOUT_ME.search(question):
+        client.chat_postMessage(channel=channel, thread_ts=thread, text=about_refresh())
+        return
+
     proposed: list[str] = []
 
     def propose(command: str, why: str) -> str:
@@ -85,6 +104,7 @@ def reply_in_thread(client, channel: str, thread: str, question: str) -> None:
     dots = threading.Thread(target=animate, args=(client, channel, writing["ts"], done), daemon=True)
     dots.start()
     history = conversation(thread)
+    history[0] = agent.new_conversation()[0]   # the current instructions and status, even in an old thread
     try:
         answer = agent.answer(history, question, propose)
     except ModelError as error:
