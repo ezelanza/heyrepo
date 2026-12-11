@@ -1,4 +1,5 @@
 """Get the project the bot works on, and read its skills and AGENTS.md."""
+import os
 import pathlib
 import re
 import subprocess
@@ -17,11 +18,12 @@ class Skill:
 def fetch(project: str, ref: str, cache: pathlib.Path) -> pathlib.Path:
     """Return a local folder with the project.
 
-    A local folder is used as it is. A GitHub repo is cloned into the cache the first time,
-    and updated to the latest commit every time the bot starts.
+    A local folder is used in place, and pulled when that's safe (see pull_local). A GitHub repo is cloned
+    into the cache the first time, and updated to the latest commit on every refresh.
     """
     local = pathlib.Path(project).expanduser()
     if local.is_dir():
+        pull_local(local.resolve())
         return local.resolve()
 
     url = project if ("://" in project or project.startswith("git@")) else f"https://github.com/{project}.git"
@@ -36,6 +38,30 @@ def fetch(project: str, ref: str, cache: pathlib.Path) -> pathlib.Path:
         branch = ["--branch", ref] if ref else []
         subprocess.run(["git", "clone", "--depth", "1", *branch, url, str(folder)], check=True)
     return folder
+
+
+def pull_local(folder: pathlib.Path) -> None:
+    """Bring a local clone up to date with its branch's remote, without ever touching someone's work.
+
+    It pulls only when there are no uncommitted changes and the branch can fast-forward. Otherwise it leaves
+    the folder as it is and says why, and the bot keeps using what's there.
+    """
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, timeout=120,
+                              env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})   # fail, don't wait for a password
+
+    if git("rev-parse", "--is-inside-work-tree").returncode != 0:
+        return   # not a git repo: nothing to pull
+    if git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}").returncode != 0:
+        print(f"Not pulling {folder}: its branch doesn't track a remote branch.")
+        return
+    if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        print(f"Not pulling {folder}: it has uncommitted changes. Commit or stash them, and it pulls again.")
+        return
+    done = git("pull", "--ff-only", "--quiet")
+    if done.returncode != 0:
+        lines = (done.stderr or done.stdout).strip().splitlines()
+        print(f"Not pulling {folder}: {lines[-1] if lines else 'git pull failed'}")
 
 
 def run_git(folder: pathlib.Path, *args: str) -> None:
