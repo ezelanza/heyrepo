@@ -40,14 +40,14 @@ It asks which model to use (it finds Ollama on your laptop, or takes an OpenAI, 
 checks that the model calls tools, logs you in to Slack and starts the bot. You answer two questions and
 type one code from Slack. Then DM the bot: "how do I install this?"
 
+Or ask your coding agent: "Create a Slack bot for https://github.com/your-org/your-repo".
+
 To see what the bot does with a question before you use Slack, ask it in the terminal. It prints each
 file it reads, the answer, and the commands it would offer with a Run button. Nothing runs.
 
 ```bash
 cd your-repo-slack-bot && .venv/bin/python ask.py "how do I install this?"
 ```
-
-Or ask your coding agent: "Create a Slack bot for https://github.com/your-org/your-repo".
 
 You need Python 3.10 or later, git, and a Slack workspace where you can create apps. The repo needs at least
 one skill in `.agents/skills/`, `.claude/skills/` or `skills/`. No skills yet? Your coding agent offers to
