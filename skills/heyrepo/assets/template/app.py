@@ -45,7 +45,7 @@ def refresh() -> str:
         after = project.commit(folder)
         agent = Agent(folder, skills, project.read_agents_md(folder), project.status(settings.PROJECT, after, skills, settings.REFRESH_MINUTES))
     change = f"{before} -> {after}" if before and before != after else (after or "local folder")
-    summary = f"{settings.PROJECT} at {change}: {len(skills)} skill{"" if len(skills) == 1 else "s"} ({', '.join(skills) or 'none'})"
+    summary = f"{settings.PROJECT} at {change}: {len(skills)} skill{'' if len(skills) == 1 else 's'} ({', '.join(skills) or 'none'})"
     last_refresh.update(at=time.strftime("%Y-%m-%d %H:%M"), summary=summary)
     return summary
 

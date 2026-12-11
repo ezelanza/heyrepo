@@ -22,7 +22,7 @@ def main() -> None:
         sys.exit(__doc__)
     folder = project.fetch(settings.PROJECT, settings.PROJECT_REF, settings.CACHE_DIR)
     skills = project.load_skills(folder)
-    print(f"{settings.LLM_MODEL} on {settings.PROJECT}: {len(skills)} skill{"" if len(skills) == 1 else "s"} ({', '.join(skills) or 'none'})\n")
+    print(f"{settings.LLM_MODEL} on {settings.PROJECT}: {len(skills)} skill{'' if len(skills) == 1 else 's'} ({', '.join(skills) or 'none'})\n")
     agent = Agent(folder, skills, project.read_agents_md(folder),
                   project.status(settings.PROJECT, project.commit(folder), skills, settings.REFRESH_MINUTES))
     proposed: list[str] = []
