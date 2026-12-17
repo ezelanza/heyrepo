@@ -153,6 +153,9 @@ class Agent:
         return call_model(history, self.tools() if tools is None else tools)
 
 
+THINKING = re.compile(r"<(reasoning|think)>.*?</\1>\s*", re.S)
+
+
 def call_model(messages: list[dict], tools: list[dict]) -> dict:
     """One chat completion. Raises ModelError with a readable reason when the endpoint fails."""
     request_body = {"model": settings.LLM_MODEL, "messages": messages}
@@ -164,7 +167,10 @@ def call_model(messages: list[dict], tools: list[dict]) -> dict:
         headers={"Authorization": f"Bearer {settings.LLM_API_KEY}", "Content-Type": "application/json"})
     try:
         with open_url(request, timeout=120) as response:
-            return json.load(response)["choices"][0]["message"]
+            message = json.load(response)["choices"][0]["message"]
+        if isinstance(message.get("content"), str):   # some hosts (Bedrock gpt-oss, Qwen) put the thinking in the text
+            message["content"] = THINKING.sub("", message["content"]).strip()
+        return message
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors="replace")[:300]
         hint = {401: "check LLM_API_KEY", 403: "check LLM_API_KEY", 404: "check LLM_BASE_URL (most end in /v1) and LLM_MODEL",
