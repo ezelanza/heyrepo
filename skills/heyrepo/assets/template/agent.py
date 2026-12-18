@@ -98,6 +98,7 @@ class Agent:
 
     def use_tool(self, name: str, arguments: str, propose: ProposeCommand) -> str:
         print(f"Tool: {name} {arguments[:200]}")   # so the log shows what the model did
+        name = name.split("<|", 1)[0].strip()   # gpt-oss on Bedrock can leave "<|channel|>commentary" on the name
         args = json.loads(arguments)
         if name == "read_skill" and args.get("name") in self.skills:
             return self.skills[args["name"]].path.read_text()
